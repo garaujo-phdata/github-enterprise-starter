@@ -1,0 +1,30 @@
+# github-enterprise-starter
+
+Guidance for organizing, versioning and governing Sobi's code and pipelines on GitHub Enterprise. Technology-agnostic: it does not assume any platform or stack.
+
+| File | Purpose |
+|---|---|
+| [DECISION-MATRIX.md](DECISION-MATRIX.md) | Options, selection criteria, recommended starting points and open decisions for repo organization, branching, PRs, ownership, Actions, CI vs CD, environments and security. Includes a three-way organizational example |
+| [example/](example/) | Small working repo (Python, only as a demo) with tests, lint, a CI workflow and a PR template. Usable without an AI agent |
+| [SKILL.md](SKILL.md) | Agent Skill that applies the matrix to a target repo, with an approval step before any change |
+
+Everything is a **recommendation**. Nothing is an approved Sobi policy until recorded in the matrix's "Approved Sobi policy" table.
+
+## First three steps
+
+1. **Inventory:** classify a representative subset of repos, pipelines, applications and assets (owner, technology, dependencies, deployment needs, where stored today).
+2. **Establish repository standards:** draft organization, naming, ownership, branching, PR policy and CI checks; list what Sobi must approve.
+3. **Validate through a pilot:** take one representative project and organize, version and validate it using these practices. Do not migrate everything.
+
+Details: DECISION-MATRIX.md, "First three steps".
+
+## Using the skill
+
+The repository root is the skill directory, so the **folder name must stay `github-enterprise-starter`** (it must match `name` in `SKILL.md`). Copy or symlink the whole folder (the skill reads `DECISION-MATRIX.md` and `example/`) into your agent's skills location, for example `~/.claude/skills/github-enterprise-starter/` for Claude Code or a project's `.claude/skills/`. Other Agent Skills-compatible agents use their own skills directory; the same folder layout applies. Then, in the target repository, ask: "Use the github-enterprise-starter skill to review this repo."
+
+## Limitations
+
+- The example workflow has not run on GitHub; it was checked with `actionlint` and by running the same commands locally. Nothing here is validated against a GitHub Enterprise instance.
+- GitHub Enterprise Cloud and Server differ (action availability, rulesets, environments, runners). The matrix marks items to verify on Sobi's instance.
+- The skill was tried with Claude Code on disposable local repos only; other agents (including Snowflake CoCo) are untested.
+- Action SHAs in the example were read from the official repositories on 2026-12-10 and should be re-verified when updated.
