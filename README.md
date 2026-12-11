@@ -24,7 +24,8 @@ The repository root is the skill directory, so the **folder name must stay `gith
 
 ## Limitations
 
-- The example workflow has not run on GitHub; it was checked with `actionlint` and by running the same commands locally. Nothing here is validated against a GitHub Enterprise instance.
+- The root `.github/workflows/ci.yml` runs the example's lint and tests on GitHub Actions (see a pull request's checks for results). `example/.github/workflows/ci.yml` is an educational copy that does not run here. Nothing is validated against a GitHub Enterprise instance.
+- Before the root workflow existed, the example workflow was only checked with `actionlint` and by running the same commands locally.
 - GitHub Enterprise Cloud and Server differ (action availability, rulesets, environments, runners). The matrix marks items to verify on Sobi's instance.
 - The skill was tried with Claude Code on disposable local repos only; other agents (including Snowflake CoCo) are untested.
 - Action SHAs in the example were read from the official repositories on 2026-12-10 and should be re-verified when updated.
