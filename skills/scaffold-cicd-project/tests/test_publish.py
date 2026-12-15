@@ -160,3 +160,19 @@ def test_stray_file_not_validated_blocks_publish(render, fake_gh):
     with pytest.raises(publish_repo.PublishError, match="different files"):
         publish_repo.execute(args(project, token=token_for(project)))
     assert creates(fake_gh) == []
+
+
+def test_missing_git_identity_is_refused_before_any_remote_call(render, fake_gh, monkeypatch, tmp_path):
+    project = render("generic")
+    mark_validated(project)
+    token = token_for(project)
+    for name in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"):
+        monkeypatch.delenv(name)
+    empty = tmp_path / "empty-gitconfig"
+    empty.write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    monkeypatch.setenv("GIT_CONFIG_SYSTEM", str(empty))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    with pytest.raises(publish_repo.PublishError, match="no git identity"):
+        publish_repo.execute(args(project, token=token))
+    assert creates(fake_gh) == [] and not (project / ".git").exists()

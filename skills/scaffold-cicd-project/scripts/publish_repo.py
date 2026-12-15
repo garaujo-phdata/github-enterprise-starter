@@ -17,6 +17,7 @@ protection or federation (G3), and does not run any deployment (G4).
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -49,6 +50,17 @@ def load_report(project: Path) -> dict:
 def make_token(owner: str, name: str, visibility: str, report: dict) -> str:
     payload = json.dumps([owner, name, visibility, report["tree_hash"]])
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
+def git_identity_configured() -> bool:
+    """True if git has an explicit name and email, from config or from the GIT_* environment variables."""
+
+    def has(config_key: str, *env_names: str) -> bool:
+        return bool(sh(["git", "config", config_key]).stdout.strip()) or all(os.environ.get(n) for n in env_names)
+
+    return has("user.name", "GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME") and has(
+        "user.email", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"
+    )
 
 
 def gh_user() -> str:
@@ -113,9 +125,10 @@ def execute(args) -> int:
     login = gh_user()
     check_owner(args.owner, login)
     check_repo_absent(args.owner, args.name)
-    for key in ("user.name", "user.email"):
-        if not sh(["git", "config", key]).stdout.strip():
-            raise PublishError(f"git {key} is not configured")
+    if not git_identity_configured():
+        raise PublishError(
+            "no git identity: set user.name and user.email (or the GIT_AUTHOR_* and GIT_COMMITTER_* variables)"
+        )
     expected = {p.as_posix() for p in list_files(project)}
     steps = [
         ["git", "init", "-q", "-b", "main"],
