@@ -89,6 +89,14 @@ check(
     "vars.DATABRICKS_HOST" in wf_text and "vars.DATABRICKS_CLIENT_ID" in wf_text,
     "host and client id must come from Environment variables",
 )
+check(
+    "vars.DATABRICKS_TOKEN_AUDIENCE" in wf_text,
+    "token audience must come from an Environment variable",
+)
+check(
+    "Check cleanup scope" in wf_text and "get-status" in wf_text,
+    "cleanup must check the bundle root_path before destroy",
+)
 check("secrets." not in wf_text, "workflow must not use secrets (OIDC needs none)")
 check(
     re.search(r"version:\s*\"\d+\.\d+\.\d+\"", wf_text) is not None,
@@ -112,16 +120,16 @@ check(
     "cleanup step is not gated on the cleanup action",
 )
 for name, step in steps.items():
-    if "destroy" in step.get("run", ""):
+    if "bundle destroy" in step.get("run", ""):
         check(name == "Cleanup", f"bundle destroy found outside the Cleanup step ({name})")
     if name != "Cleanup":
-        check("destroy" not in step.get("run", ""), f"{name}: must not destroy resources")
+        check("bundle destroy" not in step.get("run", ""), f"{name}: must not destroy resources")
 
 # No credentials committed, and nothing workspace-specific hardcoded.
 secret_patterns = [
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     r"\bdapi[0-9a-f]{32}\b",
-    r"DATABRICKS_TOKEN",
+    r"DATABRICKS_TOKEN\b",
     r"DATABRICKS_CLIENT_SECRET",
     r"\bclient_secret\s*[:=]\s*\S+",
     r"\bpassword\s*[:=]\s*\S+",

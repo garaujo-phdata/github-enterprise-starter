@@ -43,6 +43,9 @@ jobs:
       DATABRICKS_AUTH_TYPE: github-oidc
       DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
       DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      # Audience of the GitHub token. Must be listed in the federation policy's audiences. Set explicitly:
+      # for a workspace host the CLI otherwise derives it from workspace metadata, or the token endpoint.
+      DATABRICKS_TOKEN_AUDIENCE: ${{ vars.DATABRICKS_TOKEN_AUDIENCE }}
       ACTION: ${{ inputs.action }}
       CONFIRM_CLEANUP: ${{ inputs.confirm_cleanup }}
       BUNDLE_NAME: phdata-databricks-cd-demo
@@ -54,7 +57,7 @@ jobs:
 
       - name: Check configuration (fail closed)
         run: |
-          for name in DATABRICKS_HOST DATABRICKS_CLIENT_ID; do
+          for name in DATABRICKS_HOST DATABRICKS_CLIENT_ID DATABRICKS_TOKEN_AUDIENCE; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing Environment variable $name"
               exit 1
@@ -91,6 +94,22 @@ jobs:
       - name: Run job and verify results
         if: inputs.action == 'deploy'
         run: databricks bundle run demo_sales_job --target "$TARGET"
+
+      # destroy deletes the bundle's resources and everything under its workspace root_path, so refuse
+      # unless that path is this bundle's own folder and it exists for this identity.
+      - name: Check cleanup scope
+        if: inputs.action == 'cleanup'
+        run: |
+          root=$(databricks bundle validate --target "$TARGET" --output json | jq -r .workspace.root_path)
+          echo "Bundle root_path: $root"
+          if [[ "$root" != */.bundle/$BUNDLE_NAME/$TARGET ]]; then
+            echo "::error::root_path must end with /.bundle/$BUNDLE_NAME/$TARGET; refusing to destroy"
+            exit 1
+          fi
+          if ! databricks workspace get-status "$root" > /dev/null; then
+            echo "::error::Nothing deployed at $root for this identity. Cleanup must use the same service principal as deploy."
+            exit 1
+          fi
 
       # Removes only what this bundle deployed (the job and its workspace folder).
       - name: Cleanup

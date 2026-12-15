@@ -68,4 +68,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Raise rather than sys.exit(1): an uncaught exception fails a Databricks task unambiguously.
+    if main() != 0:
+        raise RuntimeError("Sales totals verification failed")

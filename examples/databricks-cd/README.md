@@ -40,7 +40,7 @@ databricks account service-principal-federation-policy create <SP_NUMERIC_ID> --
 }'
 ```
 
-Create a second policy with `...:environment:databricks-demo-cleanup` for the cleanup Environment, and use that Environment's variables to point at the same (or a separate) service principal. A principal allows at most 20 policies.
+Create a second policy on the **same** service principal with `...:environment:databricks-demo-cleanup`, and set the same `DATABRICKS_CLIENT_ID` in both Environments. This is required, not optional: the bundle's `root_path` (and its deployment state) defaults to the calling principal's home folder, and the job is owned by the deploying principal. A different principal for cleanup would look at an empty folder (the workflow refuses to run) and lack rights on the job. Separation is in the approval gate and OIDC subject, not in privileges. A principal allows at most 20 policies.
 
 The `subject` must equal the token's `sub` claim exactly. For a job with `environment:` it is `<prefix>:environment:<name>`; the prefix depends on the repository's OIDC setting (Databricks documents the immutable form for repositories created after 15 July 2026):
 
@@ -49,12 +49,12 @@ The `subject` must equal the token's `sub` claim exactly. For a job with `enviro
 | Classic | `repo:<owner>/<repo>` |
 | Immutable subject | `repo:<owner>@<owner-id>/<repo>@<repo-id>` |
 
-Read the prefix with `gh api repos/<owner>/<repo>/actions/oidc/customization/sub` (`sub_claim_prefix`) and confirm with the real claim before creating the policy. **Do not reuse the Snowflake subjects unchanged**: the Environment names differ, and the policy is created in a different system. Open points to confirm in Phase C: the correct `audiences` value for workspace-level logins (the docs recommend the account ID; a docs example uses the GitHub org URL) and the exact cloud host form.
+Read the prefix with `gh api repos/<owner>/<repo>/actions/oidc/customization/sub` (`sub_claim_prefix`) and confirm with the real claim before creating the policy. **Do not reuse the Snowflake subjects unchanged**: the Environment names differ, and the policy is created in a different system. The Databricks docs recommend the account ID as audience. The workflow sets `DATABRICKS_TOKEN_AUDIENCE` explicitly (Environment variable, same value as in the policy's `audiences`) because for a workspace host the CLI otherwise derives the audience from workspace metadata or the workspace token endpoint, which may not match the policy. Still to confirm in Phase C: a first login with the real values, and the host URL form for the chosen cloud.
 
 ## 4. GitHub Environment configuration (manual)
 
 1. Create Environments `databricks-demo` and `databricks-demo-cleanup`. Add **required reviewers** to each (different people for cleanup if possible), enable "Prevent self-review", and restrict deployment branches to `main`. They must exist before the first run: the name is part of the OIDC subject.
-2. In each Environment add **variables** (not secrets): `DATABRICKS_HOST` (workspace URL, e.g. `https://<workspace>.cloud.databricks.com`) and `DATABRICKS_CLIENT_ID` (the service principal's application ID). The workflow fails if either is missing. No token, secret or password is used or accepted.
+2. In each Environment add **variables** (not secrets): `DATABRICKS_HOST` (workspace URL, e.g. `https://<workspace>.cloud.databricks.com`), `DATABRICKS_CLIENT_ID` (the service principal's application ID) and `DATABRICKS_TOKEN_AUDIENCE` (the audience in the federation policy, e.g. the account ID). The workflow fails if any is missing. No token, secret or password is used or accepted.
 3. Protect `main` (PR, required checks `lint-and-test`, `snowflake-example-checks`, `databricks-example-checks`).
 
 ## 5. Local development and tests
@@ -88,7 +88,7 @@ Edit `src/demo_job.py` (and the expected values with it), open a PR, wait for CI
 
 ## 9. Cleanup
 
-Run the workflow with action `cleanup` and `confirm_cleanup` = `phdata-databricks-cd-demo`; the `databricks-demo-cleanup` reviewers approve. It runs `databricks bundle destroy -t demo --auto-approve`, which deletes only the bundle's job and its workspace folder. Cleanup never runs automatically. The service principal, federation policies and Environments are left to the admin.
+Run the workflow with action `cleanup` and `confirm_cleanup` = `phdata-databricks-cd-demo`; the `databricks-demo-cleanup` reviewers approve. It first checks that the bundle's `root_path` ends in `/.bundle/phdata-databricks-cd-demo/demo` and exists (`destroy` deletes everything under `root_path`, so an overridden path is refused), then runs `databricks bundle destroy -t demo --auto-approve`, which deletes only the job recorded in the bundle's state and that folder. Cleanup never runs automatically. The service principal, federation policies and Environments are left to the admin.
 
 ## 10. Reusing the template for a Sobi project
 
