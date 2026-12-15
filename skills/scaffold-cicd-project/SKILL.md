@@ -40,4 +40,5 @@ Credentials, GitHub Environments, identity federation (G3) and any deployment, r
 - `references/maturity.md`: meaning of the validation labels and how a template is promoted.
 - `references/gates.md`: gate definitions, the G2 procedure, G3/G4 outlines, requirements for future DEV/UAT/PROD.
 - `references/decision-matrix.md`: the decision matrix (bundled copy).
+- `references/coco-smoke-test.md`: installation and first smoke test for Cortex Code (not yet run).
 - `references/coco-behavior-tests.md`: behavior scenarios for Cortex Code (not yet run).
