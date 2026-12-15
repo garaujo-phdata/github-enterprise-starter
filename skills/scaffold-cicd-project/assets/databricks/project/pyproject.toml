@@ -1,0 +1,20 @@
+[project]
+name = "databricks-cd-demo"
+version = "0.1.0"
+description = "Synthetic sales job used to demonstrate Databricks CD with GitHub Actions."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
