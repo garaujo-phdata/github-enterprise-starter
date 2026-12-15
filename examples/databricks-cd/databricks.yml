@@ -1,0 +1,37 @@
+# Declarative Automation Bundle (formerly Asset Bundles): one serverless job, one demo target.
+# The workspace host is not committed: it comes from DATABRICKS_HOST (CI) or your CLI profile.
+bundle:
+  name: phdata-databricks-cd-demo
+  databricks_cli_version: ">=1.31.0 <2"
+
+variables:
+  # Everything this bundle deploys lives under this path; `bundle destroy` removes only it.
+  deploy_root:
+    description: Workspace folder owned by this bundle
+    default: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+
+workspace:
+  root_path: ${var.deploy_root}
+
+resources:
+  jobs:
+    demo_sales_job:
+      name: phdata-databricks-cd-demo-sales
+      description: Synthetic sales totals by business unit (phdata-demo:databricks-cd)
+      max_concurrent_runs: 1
+      timeout_seconds: 600
+      tasks:
+        - task_key: sales_totals
+          environment_key: default
+          spark_python_task:
+            python_file: ./src/demo_job.py
+      # Serverless compute: no cluster to size, start or leave running.
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "5"
+
+targets:
+  # The only target. No production target exists in this example.
+  demo:
+    default: true

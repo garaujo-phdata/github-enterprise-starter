@@ -7,6 +7,7 @@ Guidance for organizing, versioning and governing Sobi's code and pipelines on G
 | [DECISION-MATRIX.md](DECISION-MATRIX.md) | Options, selection criteria, recommended starting points and open decisions for repo organization, branching, PRs, ownership, Actions, CI vs CD, environments and security. Includes a three-way organizational example |
 | [example/](example/) | Small working repo (Python, only as a demo) with tests, lint, a CI workflow and a PR template. Usable without an AI agent |
 | [examples/snowflake-cd/](examples/snowflake-cd/) | Reference CD example: manual, approved GitHub Actions deployment of version-controlled SQL to Snowflake, with verification and cleanup |
+| [examples/databricks-cd/](examples/databricks-cd/) | Reference CD example: manual, approved GitHub Actions deployment of a Databricks bundle (serverless job) using OIDC, with verification and cleanup |
 | [SKILL.md](SKILL.md) | Agent Skill that applies the matrix to a target repo, with an approval step before any change |
 
 Everything is a **recommendation**. Nothing is an approved Sobi policy until recorded in the matrix's "Approved Sobi policy" table.
