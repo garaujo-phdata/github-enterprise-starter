@@ -31,13 +31,22 @@ GRANT USAGE, CREATE TABLE, CREATE VIEW ON SCHEMA <DATABASE>.<DEMO_SCHEMA> TO ROL
 -- One service user per GitHub Environment: ISSUER + SUBJECT must be unique in the account.
 CREATE USER <DEPLOY_USER> TYPE = SERVICE DEFAULT_ROLE = <DEPLOY_ROLE>
   WORKLOAD_IDENTITY = (TYPE = OIDC ISSUER = 'https://token.actions.githubusercontent.com'
-                       SUBJECT = 'repo:<OWNER>/<REPO>:environment:snowflake-demo');
+                       SUBJECT = '<SUBJECT_PREFIX>:environment:snowflake-demo');
 CREATE USER <CLEANUP_USER> TYPE = SERVICE DEFAULT_ROLE = <DEPLOY_ROLE>
   WORKLOAD_IDENTITY = (TYPE = OIDC ISSUER = 'https://token.actions.githubusercontent.com'
-                       SUBJECT = 'repo:<OWNER>/<REPO>:environment:snowflake-demo-cleanup');
+                       SUBJECT = '<SUBJECT_PREFIX>:environment:snowflake-demo-cleanup');
 GRANT ROLE <DEPLOY_ROLE> TO USER <DEPLOY_USER>;
 GRANT ROLE <DEPLOY_ROLE> TO USER <CLEANUP_USER>;
 ```
+
+The `SUBJECT` must equal the `sub` claim of the GitHub token exactly. A job that sets `environment:` always gets `<prefix>:environment:<name>`; the prefix depends on the repository's OIDC setting:
+
+| Setting | Prefix | Example |
+|---|---|---|
+| Classic (older default) | `repo:<owner>/<repo>` | `repo:acme/my-repo:environment:snowflake-demo` |
+| Immutable subject (newer repositories) | `repo:<owner>@<owner-id>/<repo>@<repo-id>` | `repo:acme@123/my-repo@456:environment:snowflake-demo` |
+
+The immutable form survives repository renames and transfers, so it is the one to keep. Read your repository's prefix with `gh api repos/<owner>/<repo>/actions/oidc/customization/sub` (`sub_claim_prefix`), and confirm the real claim before creating users by printing the `sub` claim from a throwaway workflow job that has `id-token: write` and the same `environment:`; never guess it. The `<owner>`/`<repo>` IDs are not secrets but are specific to one repository, so they are not committed here.
 
 The role owns the objects it creates, so cleanup needs the same role (or an ownership transfer). The separation is therefore in identity and approval, not in privileges. An optional hardening step is an authentication policy that limits these users to workload identity.
 
