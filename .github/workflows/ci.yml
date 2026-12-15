@@ -1,5 +1,5 @@
-# Runs this repository's own CI: lint and unit tests for the reference project in example/.
-# CI only: no deployment, no secrets. example/.github/workflows/ci.yml is the educational copy.
+# Runs this repository's own CI: lint and unit tests for the reference project in use_cases/generic/.
+# CI only: no deployment, no secrets. use_cases/generic/.github/workflows/ci.yml is the educational copy.
 name: CI
 
 on:
@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: example
+        working-directory: use_cases/generic
     steps:
       # Actions are pinned to a full commit SHA; the comment records the version.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: example/pyproject.toml
+          cache-dependency-path: use_cases/generic/pyproject.toml
       - name: Install
         run: pip install -e ".[dev]"
       - name: Lint
@@ -40,7 +40,7 @@ jobs:
       - name: Test
         run: pytest
 
-  # Static checks for examples/snowflake-cd. No Snowflake access or credentials.
+  # Static checks for use_cases/snowflake. No Snowflake access or credentials.
   snowflake-example-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -54,9 +54,9 @@ jobs:
       - name: Install
         run: pip install sqlglot==30.40.0 pyyaml==6.0.4
       - name: Validate SQL, workflow and gating
-        run: python examples/snowflake-cd/ci/validate.py
+        run: python use_cases/snowflake/ci/validate.py
 
-  # Static checks for examples/databricks-cd. No Databricks access or credentials, so
+  # Static checks for use_cases/databricks. No Databricks access or credentials, so
   # `databricks bundle validate` (which authenticates) is NOT run here; it runs in the deploy workflow.
   databricks-example-checks:
     runs-on: ubuntu-latest
@@ -71,19 +71,19 @@ jobs:
       - name: Install
         run: pip install pytest==9.2.0 ruff==0.17.7 pyyaml==6.0.4 actionlint-py==1.7.12.25
       - name: Lint
-        working-directory: examples/databricks-cd
+        working-directory: use_cases/databricks
         run: |
           ruff check .
           ruff format --check .
       - name: Test
-        working-directory: examples/databricks-cd
+        working-directory: use_cases/databricks
         run: pytest
       - name: Validate workflows (YAML syntax and actionlint)
         run: actionlint
       - name: Validate bundle, workflow gating and credential safeguards
-        run: python examples/databricks-cd/ci/validate.py
+        run: python use_cases/databricks/ci/validate.py
 
-  # Checks for skills/scaffold-cicd-project: the bundled templates match examples/ (drift detection),
+  # Checks for skills/scaffold-cicd-project: the bundled templates match use_cases/ (drift detection),
   # the generator, validator and G2 gate behave (fake gh, no remote is ever created), and every
   # generated project passes its own full suite. No credentials, no network beyond package installs.
   scaffold-skill-checks:

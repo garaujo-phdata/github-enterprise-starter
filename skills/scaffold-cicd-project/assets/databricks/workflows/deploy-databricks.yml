@@ -1,4 +1,4 @@
-# Manual CD for examples/databricks-cd. Never runs on push or pull request.
+# Manual CD for use_cases/databricks. Never runs on push or pull request.
 # Two GitHub Environments act as the approval gates (configure required reviewers on each):
 #   databricks-demo          -> deploy
 #   databricks-demo-cleanup  -> cleanup (bundle destroy; separate approvers)
@@ -38,7 +38,7 @@ jobs:
     environment: ${{ inputs.action == 'cleanup' && 'databricks-demo-cleanup' || 'databricks-demo' }}
     defaults:
       run:
-        working-directory: examples/databricks-cd
+        working-directory: use_cases/databricks
     env:
       DATABRICKS_AUTH_TYPE: github-oidc
       DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}

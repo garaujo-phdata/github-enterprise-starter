@@ -107,7 +107,7 @@ README.md                  purpose, owner, how to build/test/run
 | Organization rulesets | Many repos need the same rules | Availability depends on plan or GHES version *(verify)* |
 | No protection | Personal sandboxes only | Unreviewed changes reach the main branch |
 
-**Recommended starting point:** on the main branch of every shared repo: changes only via pull request, at least one approval, required CI check passing, no force pushes or deletion. Use rulesets if available. Add the PR template from `example/.github/pull_request_template.md`.
+**Recommended starting point:** on the main branch of every shared repo: changes only via pull request, at least one approval, required CI check passing, no force pushes or deletion. Use rulesets if available. Add the PR template from `use_cases/generic/.github/pull_request_template.md`.
 **Rationale:** the smallest set that gives review and a tested main branch.
 **Sobi must confirm:** approvals (1 or 2); who may bypass; code owner review required or not; required check names (the example's job is `lint-and-test`); whether signed commits are required.
 
@@ -129,7 +129,7 @@ README.md                  purpose, owner, how to build/test/run
 
 | Baseline (recommended) | Where shown |
 |---|---|
-| Triggers: `pull_request` (before merge) and push to the main branch (after merge) | `example/.github/workflows/ci.yml` |
+| Triggers: `pull_request` (before merge) and push to the main branch (after merge) | `use_cases/generic/.github/workflows/ci.yml` |
 | `permissions: contents: read`, widened per job only when needed | same |
 | Lint, format check and automated tests using the commands developers run locally | same |
 | Job timeout; cancel superseded runs | same |

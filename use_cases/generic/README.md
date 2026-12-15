@@ -34,7 +34,7 @@ tests/                               unit tests
 
 ## Adapting it to a real pipeline
 
-1. Copy this folder's contents to the **root** of a new repository. GitHub only reads `.github/` at the repository root, so the workflow will not run from inside `example/`.
+1. Copy this folder's contents to the **root** of a new repository. GitHub only reads `.github/` at the repository root, so the workflow will not run from inside `use_cases/generic/`.
 2. Rename the package: the `src/sample_pipeline/` folder, `name` in `pyproject.toml`, and the imports in `tests/`.
 3. Replace `pipeline.py` and its tests with your code. Keep at least one test per public function.
 4. Add runtime dependencies to `dependencies` in `pyproject.toml`. Keep tooling in the `dev` extra.

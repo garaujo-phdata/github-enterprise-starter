@@ -41,7 +41,7 @@ def test_no_stale_or_unresolved_references(render, platform):
     out = render(platform)
     for path in scaffold_lib.list_files(out):
         text = (out / path).read_text()
-        assert "examples/" not in text, path
+        assert "use_cases/" not in text, path
         assert "{{" not in text.replace("${{", ""), path
 
 

@@ -1,4 +1,4 @@
-"""Static checks for examples/snowflake-cd. Runs in CI without Snowflake access.
+"""Static checks for use_cases/snowflake. Runs in CI without Snowflake access.
 
 Not a proof that the SQL is correct: a generic parser cannot judge Snowflake semantics.
 It catches syntax slips, and checks the workflow's security and gating properties.
@@ -12,7 +12,7 @@ import sqlglot
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-EXAMPLE = ROOT / "examples" / "snowflake-cd"
+EXAMPLE = ROOT / "use_cases" / "snowflake"
 WORKFLOW = ROOT / ".github" / "workflows" / "deploy-snowflake.yml"
 errors: list[str] = []
 

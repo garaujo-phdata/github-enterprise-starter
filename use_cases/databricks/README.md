@@ -1,6 +1,6 @@
 # Databricks CD reference example
 
-Educational example of **Code → Pull Request → CI → Approved CD → Databricks Job → Verification → Cleanup** with GitHub Actions, the Databricks CLI and a Declarative Automation Bundle (formerly Asset Bundles). It deploys one small serverless job that totals fixed synthetic sales data by business unit. Same business data as [`examples/snowflake-cd`](../snowflake-cd/), so the two are easy to compare. Synthetic data only.
+Educational example of **Code → Pull Request → CI → Approved CD → Databricks Job → Verification → Cleanup** with GitHub Actions, the Databricks CLI and a Declarative Automation Bundle (formerly Asset Bundles). It deploys one small serverless job that totals fixed synthetic sales data by business unit. Same business data as [`use_cases/snowflake`](../snowflake/), so the two are easy to compare. Synthetic data only.
 
 > **Status:** the files pass local and CI static checks. Nothing has been deployed: no workspace, service principal or GitHub Environment is configured, and `databricks bundle validate` has **not** been run (it needs workspace authentication). The OIDC setup follows the official Databricks docs but is untested until Phase C.
 
@@ -60,7 +60,7 @@ Read the prefix with `gh api repos/<owner>/<repo>/actions/oidc/customization/sub
 ## 5. Local development and tests
 
 ```bash
-cd examples/databricks-cd
+cd use_cases/databricks
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"   # or: pip install pytest ruff
 ruff check . && ruff format --check . && pytest

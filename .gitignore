@@ -48,3 +48,16 @@ Thumbs.db
 *.mov
 *.wmv
 
+# Python tooling caches and packaging metadata
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Local environments and credentials
+.venv/
+venv/
+.env
+.env.*
+*.pem
+*.key

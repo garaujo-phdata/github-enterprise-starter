@@ -1,4 +1,4 @@
-"""Static checks for examples/databricks-cd. Runs in CI without Databricks access.
+"""Static checks for use_cases/databricks. Runs in CI without Databricks access.
 
 This is NOT `databricks bundle validate`: that command authenticates to a workspace, so it only
 runs in the deploy workflow. These checks cover the bundle's structure, the workflow's security
@@ -12,7 +12,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-EXAMPLE = ROOT / "examples" / "databricks-cd"
+EXAMPLE = ROOT / "use_cases" / "databricks"
 WORKFLOW = ROOT / ".github" / "workflows" / "deploy-databricks.yml"
 errors: list[str] = []
 

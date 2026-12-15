@@ -1,4 +1,4 @@
-# Manual CD for examples/snowflake-cd. Never runs on push or pull request.
+# Manual CD for use_cases/snowflake. Never runs on push or pull request.
 # Two GitHub Environments act as the approval gates (configure required reviewers on each):
 #   snowflake-demo          -> deploy
 #   snowflake-demo-cleanup  -> cleanup (separate approvers)
@@ -82,19 +82,19 @@ jobs:
       # Each script runs through the same wrapper; a SQL error makes snow exit nonzero and fails the step.
       - name: Deploy
         if: inputs.action == 'deploy'
-        working-directory: examples/snowflake-cd
+        working-directory: use_cases/snowflake
         run: |
           snow sql -x --role "$SNOWFLAKE_ROLE" --warehouse "$SNOWFLAKE_WAREHOUSE" \
             -D "db=$SNOWFLAKE_DATABASE" -D "schema=$SNOWFLAKE_SCHEMA" -f deploy.sql
       - name: Verify
         if: inputs.action == 'deploy'
-        working-directory: examples/snowflake-cd
+        working-directory: use_cases/snowflake
         run: |
           snow sql -x --role "$SNOWFLAKE_ROLE" --warehouse "$SNOWFLAKE_WAREHOUSE" \
             -D "db=$SNOWFLAKE_DATABASE" -D "schema=$SNOWFLAKE_SCHEMA" -f verify.sql
       - name: Cleanup
         if: inputs.action == 'cleanup'
-        working-directory: examples/snowflake-cd
+        working-directory: use_cases/snowflake
         run: |
           snow sql -x --role "$SNOWFLAKE_ROLE" --warehouse "$SNOWFLAKE_WAREHOUSE" \
             -D "db=$SNOWFLAKE_DATABASE" -D "schema=$SNOWFLAKE_SCHEMA" -f cleanup.sql

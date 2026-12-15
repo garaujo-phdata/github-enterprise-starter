@@ -10,7 +10,7 @@ import sys
 from dataclasses import dataclass
 from decimal import Decimal
 
-# (reporting_period, business_unit, transactions, revenue). Same data as examples/snowflake-cd.
+# (reporting_period, business_unit, transactions, revenue). Same data as use_cases/snowflake.
 SALES = (
     ("2025-01-01", "Retail", 100, Decimal("12000.00")),
     ("2025-01-01", "Wholesale", 40, Decimal("30000.00")),

@@ -2,15 +2,15 @@
   "kit_version": "0.1.0",
   "bundle": [
     {"source": "DECISION-MATRIX.md", "asset": "references/decision-matrix.md"},
-    {"source": "example/.gitignore", "asset": "assets/common/gitignore"},
-    {"source": "example/.github/pull_request_template.md", "asset": "assets/common/pull_request_template.md"},
+    {"source": "use_cases/generic/.gitignore", "asset": "assets/common/gitignore"},
+    {"source": "use_cases/generic/.github/pull_request_template.md", "asset": "assets/common/pull_request_template.md"},
     {
-      "source_dir": "example",
+      "source_dir": "use_cases/generic",
       "asset_dir": "assets/generic/project",
       "exclude": ["README.md"]
     },
     {
-      "source_dir": "examples/snowflake-cd",
+      "source_dir": "use_cases/snowflake",
       "asset_dir": "assets/snowflake/project"
     },
     {
@@ -23,7 +23,7 @@
       "asset": "assets/snowflake/workflows/ci-job.yml"
     },
     {
-      "source_dir": "examples/databricks-cd",
+      "source_dir": "use_cases/databricks",
       "asset_dir": "assets/databricks/project"
     },
     {
@@ -58,7 +58,7 @@
       "required_checks": ["lint-and-test"],
       "environments": [],
       "variables": [],
-      "stale_tokens": ["examples/"]
+      "stale_tokens": ["use_cases/"]
     },
     "snowflake": {
       "title": "Snowflake CD (Snowflake CLI, SQL, OIDC)",
@@ -84,14 +84,14 @@
         {"old": "`../../.github/workflows/deploy-snowflake.yml`", "new": "`../.github/workflows/deploy-snowflake.yml`", "min": 1},
         {"old": "(PR, required checks `lint-and-test` and `snowflake-example-checks`)", "new": "(PR, required check `snowflake-example-checks`)", "min": 1},
         {"old": "parents[3]", "new": "parents[2]", "min": 1},
-        {"old": "ROOT / \"examples\" / \"snowflake-cd\"", "new": "ROOT / \"snowflake\"", "min": 1},
-        {"old": "examples/snowflake-cd/ci/validate.py", "new": "snowflake/ci/validate.py", "min": 1},
-        {"old": "examples/snowflake-cd", "new": "snowflake", "min": 1}
+        {"old": "ROOT / \"use_cases\" / \"snowflake\"", "new": "ROOT / \"snowflake\"", "min": 1},
+        {"old": "use_cases/snowflake/ci/validate.py", "new": "snowflake/ci/validate.py", "min": 1},
+        {"old": "use_cases/snowflake", "new": "snowflake", "min": 1}
       ],
       "required_checks": ["snowflake-example-checks"],
       "environments": ["snowflake-demo", "snowflake-demo-cleanup"],
       "variables": ["SNOWFLAKE_ACCOUNT", "SNOWFLAKE_USER", "SNOWFLAKE_ROLE", "SNOWFLAKE_WAREHOUSE", "SNOWFLAKE_DATABASE", "SNOWFLAKE_SCHEMA"],
-      "stale_tokens": ["examples/", "databricks-example-checks", "lint-and-test"]
+      "stale_tokens": ["use_cases/", "databricks-example-checks", "lint-and-test"]
     },
     "databricks": {
       "title": "Databricks CD (Declarative Automation Bundle, serverless job, OIDC)",
@@ -114,20 +114,20 @@
         "to": ".github/workflows/ci.yml"
       },
       "rewrites": [
-        {"old": "Same data as examples/snowflake-cd.", "new": "Same data as the Snowflake example.", "min": 1},
-        {"old": "[`examples/snowflake-cd`](../snowflake-cd/)", "new": "the Snowflake reference example", "min": 1},
+        {"old": "Same data as use_cases/snowflake.", "new": "Same data as the Snowflake example.", "min": 1},
+        {"old": "[`use_cases/snowflake`](../snowflake/)", "new": "the Snowflake reference example", "min": 1},
         {"old": "`../../.github/workflows/deploy-databricks.yml`", "new": "`../.github/workflows/deploy-databricks.yml`", "min": 1},
         {"old": "(PR, required checks `lint-and-test`, `snowflake-example-checks`, `databricks-example-checks`)", "new": "(PR, required check `databricks-example-checks`)", "min": 1},
         {"old": "parents[3]", "new": "parents[2]", "min": 1},
-        {"old": "ROOT / \"examples\" / \"databricks-cd\"", "new": "ROOT / \"databricks\"", "min": 1},
-        {"old": "examples/databricks-cd/ci/validate.py", "new": "databricks/ci/validate.py", "min": 1},
-        {"old": "examples/databricks-cd", "new": "databricks", "min": 1},
+        {"old": "ROOT / \"use_cases\" / \"databricks\"", "new": "ROOT / \"databricks\"", "min": 1},
+        {"old": "use_cases/databricks/ci/validate.py", "new": "databricks/ci/validate.py", "min": 1},
+        {"old": "use_cases/databricks", "new": "databricks", "min": 1},
         {"old": "phdata-databricks-cd-demo", "new": "{slug}", "min": 1}
       ],
       "required_checks": ["databricks-example-checks"],
       "environments": ["databricks-demo", "databricks-demo-cleanup"],
       "variables": ["DATABRICKS_HOST", "DATABRICKS_CLIENT_ID", "DATABRICKS_TOKEN_AUDIENCE"],
-      "stale_tokens": ["examples/", "snowflake-example-checks", "lint-and-test"]
+      "stale_tokens": ["use_cases/", "snowflake-example-checks", "lint-and-test"]
     }
   }
 }

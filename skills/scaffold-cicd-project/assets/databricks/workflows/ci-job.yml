@@ -1,4 +1,4 @@
-  # Static checks for examples/databricks-cd. No Databricks access or credentials, so
+  # Static checks for use_cases/databricks. No Databricks access or credentials, so
   # `databricks bundle validate` (which authenticates) is NOT run here; it runs in the deploy workflow.
   databricks-example-checks:
     runs-on: ubuntu-latest
@@ -13,14 +13,14 @@
       - name: Install
         run: pip install pytest==9.2.0 ruff==0.17.7 pyyaml==6.0.4 actionlint-py==1.7.12.25
       - name: Lint
-        working-directory: examples/databricks-cd
+        working-directory: use_cases/databricks
         run: |
           ruff check .
           ruff format --check .
       - name: Test
-        working-directory: examples/databricks-cd
+        working-directory: use_cases/databricks
         run: pytest
       - name: Validate workflows (YAML syntax and actionlint)
         run: actionlint
       - name: Validate bundle, workflow gating and credential safeguards
-        run: python examples/databricks-cd/ci/validate.py
+        run: python use_cases/databricks/ci/validate.py

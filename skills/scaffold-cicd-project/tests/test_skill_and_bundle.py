@@ -80,9 +80,9 @@ def test_drift_is_detected(tmp_path):
                 else:
                     shutil.copy(src, dst)
     assert sync_bundle.check(repo) == []
-    changed = repo / "examples/databricks-cd/databricks.yml"
+    changed = repo / "use_cases/databricks/databricks.yml"
     changed.write_text(changed.read_text() + "\n# drift\n")
-    (repo / "examples/snowflake-cd/new_file.sql").write_text("select 1;\n")
+    (repo / "use_cases/snowflake/new_file.sql").write_text("select 1;\n")
     problems = sync_bundle.check(repo)
     assert any("databricks.yml" in p and "drift" in p for p in problems)
     assert any(p.startswith("missing") and "new_file.sql" in p for p in problems)
