@@ -3,3 +3,25 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+
+# Credentials and local secrets: never commit these (CI also rejects them)
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.key
+*.pfx
+*.p12
+.databrickscfg
+.snowflake/
+connections.toml
+id_rsa
+id_ed25519
+
+# Local tooling and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

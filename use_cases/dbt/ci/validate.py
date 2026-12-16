@@ -22,6 +22,10 @@ WORKFLOW = ROOT / ".github" / "workflows" / "deploy-dbt.yml"
 CI_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 errors: list[str] = []
 
+# Models and tests are queries. Anything else, including sqlglot's generic Command node and stray
+# expressions such as `THIS IS NOT SQL`, is rejected.
+ALLOWED_STATEMENTS = (exp.Select, exp.SetOperation)
+
 
 def check(ok: bool, message: str) -> None:
     if not ok:
@@ -54,8 +58,11 @@ def parse_sql(name: str, text: str) -> None:
     check(bool(statements), f"{name}: no SQL statement found")
     for statement in statements:
         # sqlglot falls back to a generic Command node for syntax it cannot parse (for example a typo
-        # such as CREATE TABEL). Treating that as valid would pass invalid SQL.
-        check(not isinstance(statement, exp.Command), f"{name}: unsupported or invalid SQL: {statement.sql()[:60]}")
+        # such as CREATE TABEL), and parses prose as an expression. Only a query is valid here.
+        check(
+            isinstance(statement, ALLOWED_STATEMENTS),
+            f"{name}: unsupported or invalid SQL ({type(statement).__name__}): {statement.sql()[:60]}",
+        )
     check("{{" not in text and "{%" not in text, f"{name}: Jinja left after stubbing (unsupported construct)")
 
 
@@ -111,6 +118,8 @@ for name, output in (profiles.get(project.get("profile"), {}) or {}).get("output
         check(key not in output, f"profile output {name}: must not define {key}")
     for key in ("account", "user", "role", "warehouse", "database", "schema", "token"):
         check("env_var(" in str(output.get(key, "")), f"profile output {name}: {key} must come from env_var")
+    check("DBT_ENV_SECRET_" in str(output.get("token", "")), f"profile output {name}: token must use a DBT_ENV_SECRET_ variable so dbt scrubs it from logs")
+    check(output.get("threads") == 1, f"profile output {name}: threads must be 1 (short-lived OIDC token, deterministic order)")
 check(set((profiles.get(project.get("profile"), {}) or {}).get("outputs", {})) == {"demo"}, "profile must define only the demo output")
 
 # SQL: models and tests parse; none of them changes objects or privileges.
@@ -123,6 +132,7 @@ for path in sorted([*(EXAMPLE / "models").rglob("*.sql"), *(EXAMPLE / "tests").r
 macro = (EXAMPLE / "macros/cleanup.sql").read_text()
 check(not re.search(r"drop\s+(schema|database)|create\s+(schema|database|role|user)|\bgrant\b", macro, re.I), "cleanup macro touches a schema, database or privileges")
 check("phdata-demo:dbt-cd" in macro, "cleanup macro does not check the ownership marker")
+check("check_target_schema" in macro and "fullmatch" in macro, "macros must refuse foreign objects and non-identifier schema names")
 
 # Expected results: recompute from the seed and compare with the verification test.
 with (EXAMPLE / "seeds/raw_sales.csv").open() as handle:
@@ -166,6 +176,12 @@ steps = {step.get("name"): step for step in job["steps"]}
 for step in job["steps"]:
     # User-controlled values (inputs, event data) must reach scripts through env, never through ${{ }}.
     check(not re.search(r"\$\{\{\s*(inputs|github\.event|github\.head_ref)", step.get("run", "")), f"{step.get('name')}: expression injected into a script")
+names = list(steps)
+check("Check target schema" in names and names.index("Check target schema") < names.index("Build and test"), "target schema must be checked before the build")
+check("deploy" in steps.get("Check target schema", {}).get("if", ""), "schema check is not gated on the deploy action")
+check("run-operation check_target_schema" in steps.get("Check target schema", {}).get("run", ""), "the target schema step must run check_target_schema")
+check("DBT_ENV_SECRET_SNOWFLAKE_TOKEN" in wf_text, "OIDC token must be handed to dbt as DBT_ENV_SECRET_SNOWFLAKE_TOKEN")
+check("echo $SNOWFLAKE_TOKEN" not in wf_text and 'echo "$SNOWFLAKE_TOKEN"' not in wf_text, "workflow must never print the OIDC token")
 for name in ("Build and test", "Verify expected results"):
     check("deploy" in steps.get(name, {}).get("if", ""), f"{name} step is not gated on the deploy action")
 check("cleanup" in steps.get("Cleanup", {}).get("if", ""), "cleanup step is not gated on the cleanup action")

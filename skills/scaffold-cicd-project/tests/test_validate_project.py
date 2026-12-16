@@ -14,8 +14,8 @@ def tools_for(platform: str) -> tuple[str, ...]:
     base = ("actionlint", "yaml")
     return {
         "databricks": (*base, "ruff", "pytest"),
-        "snowflake": (*base, "sqlglot"),
-        "dbt": (*base, "sqlglot", "dbt"),
+        "snowflake": (*base, "sqlglot", "ruff"),
+        "dbt": (*base, "sqlglot", "dbt", "ruff"),
         "generic": ("actionlint", "ruff", "pytest"),
     }[platform]
 
@@ -173,6 +173,15 @@ def test_dbt_report_separates_what_was_not_validated(render):
             "permissions",
         ),
         (".github/workflows/ci.yml", "contents: read", "contents: write", "read-only"),
+        ("dbt/profiles.yml", "DBT_ENV_SECRET_SNOWFLAKE_TOKEN", "SNOWFLAKE_TOKEN", "DBT_ENV_SECRET_"),
+        ("dbt/profiles.yml", "threads: 1", "threads: 4", "threads must be 1"),
+        (
+            ".github/workflows/deploy-dbt.yml",
+            "dbt run-operation check_target_schema",
+            "echo skipped",
+            "must run check_target_schema",
+        ),
+        ("dbt/macros/cleanup.sql", "fullmatch", "match", "foreign objects"),
     ],
 )
 def test_dbt_negative_cases_are_caught(render, rel, old, new, message):

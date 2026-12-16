@@ -18,3 +18,16 @@ Current state: **Snowflake, Databricks and dbt are source-template CI-validated 
 **Promotion:** only a person changes `deployment_tested` to true in `assets/manifest.json`, with the evidence in `note`. The skill never promotes a template itself. A test (`test_manifest_template_sources_exist`) pins the value to false until that deliberate change is made together with the test.
 
 **Compatibility with Cortex Code is a separate question:** see `coco-behavior-tests.md`. It has not been verified.
+
+## Validation report and tree hash
+
+`validate_project.py` writes `.scaffold-validation.json` into the generated project. It records:
+
+- `tree_hash_algorithm` and `tree_hash`: one deterministic hash of the validated tree. Algorithm `sha256-tree-v1` (defined in `scaffold_lib.tree_hash`): take every file except ignored paths (caches, build output, `.git`) and the report itself; sort by POSIX relative path, compared as UTF-8 bytes; feed a SHA-256 with each file's path, a NUL byte, its raw bytes and a NUL byte. Only paths and bytes count (not timestamps or permissions); line endings are bytes, which is why generated projects ship a `.gitattributes` with `eol=lf`.
+- `files`: the SHA-256 of every validated file, so the report names the exact tree that was tested and a later change can be pinpointed.
+- `checks`: each `passed`, `failed` or `not_run` (a required tool is missing; nothing is installed).
+- `overall`: `failed` if any check failed; else `incomplete` if any check was not run; else `passed`. Only `passed` unlocks G2.
+- `maturity`: the four labels as proven by this run. `generated_project_github_ci_validated` and `deployment_tested` are always false here.
+- `not_validated`: what needs credentials and was therefore never run (for dbt: `dbt seed`, `dbt build`, `dbt test`; for Snowflake: Snowflake Scripting blocks and all SQL semantics).
+
+`publish_repo.py` recomputes the hash and refuses on any difference (naming the changed files), on an unknown algorithm, and again immediately before the commit. The rule is simple: **a project whose validated files changed is never published without revalidation.**

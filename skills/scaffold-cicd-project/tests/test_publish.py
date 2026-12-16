@@ -25,7 +25,9 @@ def mark_validated(project, overall="passed", platform="generic"):
         "platform": platform,
         "overall": overall,
         "checks": [],
+        "tree_hash_algorithm": scaffold_lib.HASH_ALGORITHM,
         "tree_hash": scaffold_lib.tree_hash(project),
+        "files": scaffold_lib.file_hashes(project),
     }
     (project / scaffold_lib.REPORT_NAME).write_text(json.dumps(report))
     return report

@@ -3,6 +3,7 @@
   "bundle": [
     {"source": "DECISION-MATRIX.md", "asset": "references/decision-matrix.md"},
     {"source": "use_cases/generic/.gitignore", "asset": "assets/common/gitignore"},
+    {"source": "use_cases/generic/.gitattributes", "asset": "assets/common/gitattributes"},
     {"source": "use_cases/generic/.github/pull_request_template.md", "asset": "assets/common/pull_request_template.md"},
     {
       "source_dir": "use_cases/generic",
@@ -84,7 +85,8 @@
         {"from": "assets/snowflake/project", "to": "snowflake"},
         {"from": "assets/snowflake/workflows/deploy-snowflake.yml", "to": ".github/workflows/deploy-snowflake.yml"},
         {"from": "assets/common/pull_request_template.md", "to": ".github/pull_request_template.md"},
-        {"from": "assets/common/gitignore", "to": ".gitignore"}
+        {"from": "assets/common/gitignore", "to": ".gitignore"},
+        {"from": "assets/common/gitattributes", "to": ".gitattributes"}
       ],
       "ci": {
         "header": "assets/common/ci-header.yml",
@@ -116,7 +118,8 @@
         {"from": "assets/databricks/project", "to": "databricks"},
         {"from": "assets/databricks/workflows/deploy-databricks.yml", "to": ".github/workflows/deploy-databricks.yml"},
         {"from": "assets/common/pull_request_template.md", "to": ".github/pull_request_template.md"},
-        {"from": "assets/common/gitignore", "to": ".gitignore"}
+        {"from": "assets/common/gitignore", "to": ".gitignore"},
+        {"from": "assets/common/gitattributes", "to": ".gitattributes"}
       ],
       "ci": {
         "header": "assets/common/ci-header.yml",
@@ -151,7 +154,8 @@
         {"from": "assets/dbt/project", "to": "dbt"},
         {"from": "assets/dbt/workflows/deploy-dbt.yml", "to": ".github/workflows/deploy-dbt.yml"},
         {"from": "assets/common/pull_request_template.md", "to": ".github/pull_request_template.md"},
-        {"from": "assets/common/gitignore", "to": ".gitignore"}
+        {"from": "assets/common/gitignore", "to": ".gitignore"},
+        {"from": "assets/common/gitattributes", "to": ".gitattributes"}
       ],
       "ci": {
         "header": "assets/common/ci-header.yml",

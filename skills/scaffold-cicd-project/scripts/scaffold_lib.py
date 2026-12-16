@@ -50,10 +50,27 @@ def list_files(root: Path) -> list[Path]:
     )
 
 
+HASH_ALGORITHM = "sha256-tree-v1"
+
+
+def file_hashes(root: Path) -> dict[str, str]:
+    """SHA-256 of every non-ignored file, keyed by POSIX relative path, in sorted key order."""
+    return {rel.as_posix(): hashlib.sha256((root / rel).read_bytes()).hexdigest() for rel in list_files(root)}
+
+
 def tree_hash(root: Path) -> str:
-    """Content hash of a project tree (paths and bytes), independent of caches and reports."""
+    """Deterministic content hash of a project tree. Algorithm `sha256-tree-v1`:
+
+    1. Take every file under root except ignored paths (caches, build output, `.git`, see IGNORED_*) and
+       the validation report itself, so the report can carry its own hash.
+    2. Sort them by POSIX relative path (`/` separators), compared as UTF-8 bytes.
+    3. Feed a SHA-256 with, for each file: the path as UTF-8, a NUL byte, the raw file bytes, a NUL byte.
+
+    Only paths and bytes matter: not timestamps, permissions or the directory's own location. Line endings
+    are part of the bytes, so a CRLF conversion after validation changes the hash.
+    """
     digest = hashlib.sha256()
-    for rel in list_files(root):
+    for rel in sorted(list_files(root), key=lambda p: p.as_posix().encode()):
         digest.update(rel.as_posix().encode() + b"\0")
         digest.update((root / rel).read_bytes() + b"\0")
     return digest.hexdigest()

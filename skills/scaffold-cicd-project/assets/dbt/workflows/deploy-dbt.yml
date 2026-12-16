@@ -90,6 +90,22 @@ jobs:
       - name: Install dbt (pinned versions)
         run: pip install -r requirements.txt
 
+      # The token is already masked in the log by the Snowflake action. Republish it under the prefix
+      # dbt treats as a secret (scrubbed from dbt's own logs). Fail closed if OIDC produced no token.
+      - name: Hand the OIDC token to dbt as a secret
+        run: |
+          if [ -z "$SNOWFLAKE_TOKEN" ]; then
+            echo "::error::No OIDC token from the Snowflake action"
+            exit 1
+          fi
+          echo "DBT_ENV_SECRET_SNOWFLAKE_TOKEN=$SNOWFLAKE_TOKEN" >> "$GITHUB_ENV"
+
+      # dbt build replaces same-named objects, so refuse first if the schema holds objects this project
+      # does not own (no marker comment).
+      - name: Check target schema
+        if: inputs.action == 'deploy'
+        run: dbt run-operation check_target_schema
+
       # Seeds, models and tests in dependency order. The verification test is excluded here and run
       # on its own below, so a wrong result is reported as a verification failure.
       - name: Build and test
