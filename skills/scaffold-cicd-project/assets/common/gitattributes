@@ -1,0 +1,6 @@
+# Predictable line endings on Windows and macOS. Checked-in files use LF, so a validated tree hashes the same
+# wherever it is checked out; a CRLF conversion would change file contents.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary

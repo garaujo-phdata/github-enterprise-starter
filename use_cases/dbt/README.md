@@ -12,7 +12,7 @@ Educational example of **Git → Pull Request → dbt CI → Approved CD → Sno
 | `models/staging/stg_sales.sql` | Staging view: typed and trimmed rows |
 | `models/marts/sales_by_unit.sql` | Business aggregation table: transactions and revenue per business unit |
 | `tests/` | Singular data tests. `assert_sales_by_unit_expected_results.sql` (tag `verify`) checks the deployed totals: Retail 220 / 26400.00, Wholesale 90 / 67500.00 |
-| `macros/cleanup.sql` | `cleanup_demo_objects`: drops the three demo objects by name, only if they carry the `phdata-demo:dbt-cd` comment |
+| `macros/cleanup.sql` | `check_target_schema` (run before every deploy: refuses if a same-named object without the `phdata-demo:dbt-cd` comment exists, because `dbt build` would replace it) and `cleanup_demo_objects` (drops the three demo objects by name, all or nothing, only if they carry the comment). The comment is a safety check, not an access control |
 | `ci/validate.py` | Static checks run on every PR (no Snowflake access) |
 | `../../.github/workflows/deploy-dbt.yml` | Manual deploy / cleanup workflow |
 
@@ -52,7 +52,7 @@ GRANT USAGE, CREATE TABLE, CREATE VIEW ON SCHEMA <DATABASE>.<DEMO_SCHEMA> TO ROL
 --   SUBJECT = '<SUBJECT_PREFIX>:environment:dbt-demo')   (and one for dbt-demo-cleanup)
 ```
 
-dbt-snowflake supports `authenticator: workload_identity` with `workload_identity_provider: OIDC` and a `token`; `profiles.yml` passes `SNOWFLAKE_TOKEN`, which `snowflakedb/snowflake-actions` exports when `use-oidc: true`. This combination has not been run end to end.
+dbt-snowflake supports `authenticator: workload_identity` with `workload_identity_provider: OIDC` and a `token`. `snowflakedb/snowflake-actions` (with `use-oidc: true`) mints the GitHub token, masks it in the log and exports it as `SNOWFLAKE_TOKEN`; a workflow step republishes it as `DBT_ENV_SECRET_SNOWFLAKE_TOKEN`, the prefix dbt scrubs from its own logs, and `profiles.yml` reads it from there. The token is short-lived, so the profile uses one thread and one connection at a time; a run longer than the token's lifetime would fail when it reconnects. This combination has not been run end to end.
 
 ## 4. GitHub setup (manual; the workflow cannot create these)
 

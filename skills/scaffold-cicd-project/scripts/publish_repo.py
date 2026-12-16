@@ -22,7 +22,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scaffold_lib import REPORT_NAME, list_files, tree_hash
+from scaffold_lib import HASH_ALGORITHM, REPORT_NAME, file_hashes, list_files, tree_hash
 
 NOT_FOUND_MARKER = "Could not resolve to a Repository"
 
@@ -42,8 +42,14 @@ def load_report(project: Path) -> dict:
     report = json.loads(path.read_text())
     if report.get("overall") != "passed":
         raise PublishError(f"validation is {report.get('overall')!r}; every check must pass before G2")
+    if report.get("tree_hash_algorithm") != HASH_ALGORITHM:
+        raise PublishError("validation report uses an unknown hash algorithm: run validate_project.py again")
     if report.get("tree_hash") != tree_hash(project):
-        raise PublishError("files changed after validation: run validate_project.py again")
+        now, then = file_hashes(project), report.get("files", {})
+        changed = sorted(p for p in now.keys() | then.keys() if now.get(p) != then.get(p))
+        raise PublishError(
+            f"files changed after validation ({', '.join(changed[:5]) or 'unknown'}): run validate_project.py again"
+        )
     return report
 
 
@@ -146,6 +152,8 @@ def execute(args) -> int:
         handle.write(f"{REPORT_NAME}\n")
     if sh(["git", "add", "-A"], project).returncode != 0:
         raise PublishError("git add failed")
+    if tree_hash(project) != report["tree_hash"]:
+        raise PublishError("files changed while publishing: run validate_project.py again")
     staged = set(sh(["git", "ls-files"], project).stdout.splitlines())
     if staged != expected:
         raise PublishError(f"git would publish different files than were validated: {sorted(staged ^ expected)}")

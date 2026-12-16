@@ -20,6 +20,10 @@ EXAMPLE = ROOT / "use_cases" / "snowflake"
 WORKFLOW = ROOT / ".github" / "workflows" / "deploy-snowflake.yml"
 errors: list[str] = []
 
+# Top-level statements this template may contain. Anything else, including sqlglot's generic Command
+# node and stray expressions such as `THIS IS NOT SQL` (parsed as a NOT expression), is rejected.
+ALLOWED_STATEMENTS = (exp.Create, exp.Merge, exp.Drop, exp.Select, exp.SetOperation, exp.Insert, exp.Update, exp.Alter)
+
 
 def check(ok: bool, message: str) -> None:
     if not ok:
@@ -44,8 +48,12 @@ for name in ("deploy.sql", "verify.sql", "cleanup.sql"):
         errors.append(f"{name}: SQL does not parse: {exc}")
     for statement in statements:
         # For syntax it cannot parse (for example the typo CREATE TABEL) sqlglot falls back to a generic
-        # Command node instead of raising. That is an unparsed statement, not a valid one.
-        check(not isinstance(statement, exp.Command), f"{name}: unsupported or invalid SQL: {statement.sql()[:60]}")
+        # Command node instead of raising, and a line of prose parses as an expression. Neither is a
+        # known statement, so an allow-list (not a deny-list of Command) decides what is valid.
+        check(
+            isinstance(statement, ALLOWED_STATEMENTS),
+            f"{name}: unsupported or invalid SQL ({type(statement).__name__}): {statement.sql()[:60]}",
+        )
     check("<%" not in text, f"{name}: unresolved template variable")
     code = re.sub(r"'[^']*'", "''", re.sub(r"--.*", "", text))
     check(not re.search(r"\b(USE|GRANT|CREATE\s+(OR\s+REPLACE\s+)?(DATABASE|SCHEMA|ROLE|USER))\b", code, re.I),

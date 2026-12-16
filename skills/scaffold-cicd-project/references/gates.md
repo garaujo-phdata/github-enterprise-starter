@@ -11,7 +11,7 @@ An approval is for exactly what was shown and is not reusable for another gate o
 
 ## G2 procedure and guarantees
 
-`scripts/publish_repo.py plan` then `execute --token`. It refuses unless the validation report is `passed` and matches the files on disk; the repository does not already exist (never overwritten); the owner is the authenticated account or an organization the user can see; no `.git` directory exists yet; and git would add exactly the validated files. Visibility is private unless `--allow-public` is passed after a separate, explicit request. It does not set secrets, variables, Environments, branch protection or federation.
+`scripts/publish_repo.py plan` then `execute --token`. It refuses unless the validation report is `passed` (not `failed`, `incomplete` or missing) and its tree hash (`sha256-tree-v1`, see `references/maturity.md`) matches the files on disk, checked again right before the commit; the repository does not already exist (never overwritten); the owner is the authenticated account or an organization the user can see; no `.git` directory exists yet; and git would add exactly the validated files. Visibility is private unless `--allow-public` is passed after a separate, explicit request. It does not set secrets, variables, Environments, branch protection or federation.
 
 The token only proves the shown plan matches what runs; it is not a substitute for the user's approval. Never fabricate approval.
 
