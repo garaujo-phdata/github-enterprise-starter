@@ -4,7 +4,7 @@ import pytest
 import render as render_mod
 import scaffold_lib
 
-PLATFORMS = ["snowflake", "databricks", "generic"]
+PLATFORMS = ["snowflake", "databricks", "dbt", "generic"]
 
 
 def digest(root):
@@ -31,6 +31,9 @@ def test_renders_expected_structure(render, platform):
         assert {"databricks/databricks.yml", ".github/workflows/deploy-databricks.yml"} <= files
     if platform == "snowflake":
         assert {"snowflake/deploy.sql", ".github/workflows/deploy-snowflake.yml"} <= files
+    if platform == "dbt":
+        assert {"dbt/dbt_project.yml", "dbt/profiles.yml", ".github/workflows/deploy-dbt.yml"} <= files
+        assert "dbt-use-case-checks" in (out / ".github/workflows/ci.yml").read_text()
     if platform == "generic":
         assert "src/sample_pipeline/pipeline.py" in files
         assert not any("deploy" in f for f in files)
@@ -42,7 +45,8 @@ def test_no_stale_or_unresolved_references(render, platform):
     for path in scaffold_lib.list_files(out):
         text = (out / path).read_text()
         assert "use_cases/" not in text, path
-        assert "{{" not in text.replace("${{", ""), path
+        # dbt models legitimately contain Jinja such as `{{ ref('x') }}`; only template placeholders are errors.
+        assert not render_mod.PLACEHOLDER_RE.search(text), path
 
 
 def test_project_specific_values_are_applied(render):
@@ -69,11 +73,27 @@ def test_bundled_assets_are_not_modified(tmp_path, platform):
     assert digest(scaffold_lib.SKILL_DIR / "assets") == before
 
 
-def test_maturity_labels_are_stamped(render):
-    for platform in ("snowflake", "databricks"):
-        readme = (render(platform, slug=f"p-{platform}")).joinpath("README.md").read_text()
-        assert "Deployment tested: NO" in readme
-        assert "Locally validated: yes" in readme and "CI validated: yes" in readme
+@pytest.mark.parametrize("platform", ["snowflake", "databricks", "dbt", "generic"])
+def test_maturity_labels_do_not_imply_untested_claims(render, platform):
+    readme = render(platform, slug=f"p-{platform}").joinpath("README.md").read_text()
+    assert "Source template CI-validated: yes" in readme
+    assert "Generated project GitHub CI-validated: NO" in readme
+    assert "Deployment tested: NO" in readme
+    # The old labels claimed more than was tested for a generated project.
+    assert "Locally validated: yes" not in readme
+    assert "CI validated: yes" not in readme.replace("Source template CI-validated: yes", "")
+
+
+def test_dbt_project_has_the_expected_pieces(render):
+    out = render("dbt", slug="sales-dbt", owner_team="@acme/data")
+    assert (out / "dbt/models/staging/stg_sales.sql").exists()
+    assert (out / "dbt/models/marts/sales_by_unit.sql").exists()
+    assert (out / "dbt/seeds/raw_sales.csv").exists()
+    workflow = (out / ".github/workflows/deploy-dbt.yml").read_text()
+    assert "working-directory: dbt\n" in workflow
+    assert "use_cases" not in workflow
+    ci = (out / ".github/workflows/ci.yml").read_text()
+    assert "dbt-use-case-checks" in ci and "lint-and-test" not in ci
 
 
 def test_codeowners_only_when_team_given(render):

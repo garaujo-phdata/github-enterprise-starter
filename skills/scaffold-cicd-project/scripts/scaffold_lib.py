@@ -9,8 +9,19 @@ SKILL_DIR = Path(__file__).resolve().parents[1]
 MANIFEST = SKILL_DIR / "assets" / "manifest.json"
 
 # Never copied into the bundle, never part of a generated project's hash.
-IGNORED_DIRS = {"__pycache__", ".pytest_cache", ".ruff_cache", ".venv", ".git", ".databricks"}
+IGNORED_DIRS = {
+    "__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".venv",
+    ".git",
+    ".databricks",
+    "target",
+    "dbt_packages",
+    "logs",
+}
 IGNORED_SUFFIXES = {".pyc"}
+IGNORED_FILES = {".user.yml"}  # written by dbt next to profiles.yml
 REPORT_NAME = ".scaffold-validation.json"
 
 SLUG_RE = re.compile(r"^[a-z][a-z0-9-]{1,38}[a-z0-9]$")
@@ -25,6 +36,7 @@ def is_ignored(path: Path) -> bool:
     return (
         bool(parts & IGNORED_DIRS)
         or path.suffix in IGNORED_SUFFIXES
+        or path.name in IGNORED_FILES
         or any(p.endswith(".egg-info") for p in path.parts)
     )
 

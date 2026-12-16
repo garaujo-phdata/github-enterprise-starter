@@ -1,0 +1,38 @@
+name: phdata_dbt_demo
+version: "1.0.0"
+config-version: 2
+profile: phdata_dbt_demo
+
+# Supported dbt Core range. Keep in step with requirements.txt.
+require-dbt-version: [">=1.12.0", "<1.13.0"]
+
+model-paths: [models]
+seed-paths: [seeds]
+test-paths: [tests]
+macro-paths: [macros]
+
+# Build artifacts are never committed (see .gitignore).
+target-path: target
+clean-targets: [target, dbt_packages]
+
+# Every object carries its description as a Snowflake comment. The `phdata-demo:dbt-cd` prefix is
+# the ownership marker that the cleanup macro checks before it drops anything.
+models:
+  phdata_dbt_demo:
+    +persist_docs:
+      relation: true
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+
+seeds:
+  phdata_dbt_demo:
+    +persist_docs:
+      relation: true
+    raw_sales:
+      +column_types:
+        reporting_period: date
+        business_unit: varchar(50)
+        transactions: number(10, 0)
+        revenue: number(12, 2)

@@ -1,6 +1,6 @@
 """Validate a generated project before anything is published. Local only: no network, no credentials.
 
-    validate_project.py --dir PROJECT --platform {snowflake,databricks,generic}
+    validate_project.py --dir PROJECT --platform {snowflake,databricks,dbt,generic}
 
 Runs structural, credential and workflow checks plus the project's own lint, tests and static
 validators, prints a report and writes it to PROJECT/.scaffold-validation.json together with a hash of
@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from scaffold_lib import REPORT_NAME, is_text, list_files, load_manifest, tree_hash
@@ -32,6 +33,16 @@ CREDENTIAL_FILES = {".env", ".databrickscfg", "config.toml", "credentials", "id_
 CREDENTIAL_SUFFIXES = {".pem", ".p8", ".key", ".pfx", ".p12"}
 # Platform identifiers that must never be hardcoded in a template-derived project.
 HOSTED_PATTERNS = [r"\b[a-z0-9-]+\.snowflakecomputing\.com\b", r"\b[a-z0-9-]+\.cloud\.databricks\.com\b"]
+
+
+# Things a local validation can never prove. Reported next to the result; they do not change `overall`
+# because they cannot be run without credentials, but they must never be read as validated.
+NOT_VALIDATED = {
+    "dbt": ["dbt seed, dbt build, dbt test and the expected-results check (need Snowflake)"],
+    "snowflake": ["Snowflake Scripting blocks (EXECUTE IMMEDIATE $$ ... $$) and all SQL semantics (need Snowflake)"],
+    "databricks": ["databricks bundle validate and the job run (need a workspace)"],
+    "generic": [],
+}
 
 
 def tool(name: str) -> list[str] | None:
@@ -148,6 +159,22 @@ def _own_validator(project: Path, rel: str, modules: list[str], report: Report) 
     report.result(rel, ok, out)
 
 
+def check_dbt_parse(project: Path, report: Report) -> None:
+    """`dbt parse` validates YAML, Jinja, refs and test definitions offline. It is not warehouse validation."""
+    cmd = tool("dbt")
+    if not cmd:
+        report.add("dbt parse (offline)", "not_run", "dbt is not installed")
+        return
+    with tempfile.TemporaryDirectory() as scratch:
+        env = {
+            "DBT_TARGET_PATH": f"{scratch}/target",
+            "DBT_LOG_PATH": f"{scratch}/logs",
+            "DBT_SEND_ANONYMOUS_USAGE_STATS": "false",
+        }
+        ok, out = run([*cmd, "parse"], project / "dbt", env)
+    report.result("dbt parse (offline)", ok, out)
+
+
 def validate(project: Path, platform: str) -> dict:
     manifest = load_manifest()
     template = manifest["templates"][platform]
@@ -158,6 +185,9 @@ def validate(project: Path, platform: str) -> dict:
     if platform == "databricks":
         _python_checks("databricks", project / "databricks", report)
         _own_validator(project, "databricks/ci/validate.py", ["yaml"], report)
+    elif platform == "dbt":
+        _own_validator(project, "dbt/ci/validate.py", ["yaml", "sqlglot"], report)
+        check_dbt_parse(project, report)
     elif platform == "snowflake":
         _own_validator(project, "snowflake/ci/validate.py", ["yaml", "sqlglot"], report)
     else:
@@ -167,6 +197,7 @@ def validate(project: Path, platform: str) -> dict:
         "platform": platform,
         "tree_hash": tree_hash(project),
         "overall": report.overall,
+        "not_validated": NOT_VALIDATED[platform],
         "checks": report.checks,
     }
 
@@ -185,6 +216,8 @@ def main() -> int:
     for check in result["checks"]:
         detail = f"  ({check['detail'][:200]})" if check["status"] != "passed" and check["detail"] else ""
         print(f"[{check['status']:^8}] {check['name']}{detail}")
+    for item in result["not_validated"]:
+        print(f"NOT VALIDATED (needs credentials): {item}")
     print(f"OVERALL: {result['overall']}")
     return 0 if result["overall"] == "passed" else 1
 

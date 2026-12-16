@@ -1,0 +1,19 @@
+# Connection profile for CI and CD. Nothing account-specific or secret is committed: every value
+# comes from the environment. The defaults only let `dbt parse` run without a Snowflake account.
+# Authentication is GitHub OIDC (workload identity federation): SNOWFLAKE_TOKEN is the short-lived
+# GitHub token exported by snowflakedb/snowflake-actions in the deploy workflow.
+phdata_dbt_demo:
+  target: demo
+  outputs:
+    demo:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'unset') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'unset') }}"
+      authenticator: workload_identity
+      workload_identity_provider: OIDC
+      token: "{{ env_var('SNOWFLAKE_TOKEN', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'unset') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'unset') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'unset') }}"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA', 'unset') }}"
+      threads: 4

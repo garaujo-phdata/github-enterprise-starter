@@ -1,0 +1,3 @@
+# Pinned for reproducible CI and CD. Upgrade deliberately, together with require-dbt-version in dbt_project.yml.
+dbt-core==1.12.8
+dbt-snowflake==1.12.6

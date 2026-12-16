@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: sales_by_unit
+    description: "phdata-demo:dbt-cd Total transactions and revenue per business unit."
+    columns:
+      - name: business_unit
+        data_tests:
+          - unique
+          - not_null
+      - name: total_transactions
+        data_tests: [not_null]
+      - name: total_revenue
+        data_tests: [not_null]

@@ -34,6 +34,19 @@
       "source": ".github/workflows/ci.yml",
       "job": "databricks-example-checks",
       "asset": "assets/databricks/workflows/ci-job.yml"
+    },
+    {
+      "source_dir": "use_cases/dbt",
+      "asset_dir": "assets/dbt/project"
+    },
+    {
+      "source": ".github/workflows/deploy-dbt.yml",
+      "asset": "assets/dbt/workflows/deploy-dbt.yml"
+    },
+    {
+      "source": ".github/workflows/ci.yml",
+      "job": "dbt-use-case-checks",
+      "asset": "assets/dbt/workflows/ci-job.yml"
     }
   ],
   "authored": [
@@ -47,8 +60,7 @@
       "title": "Generic CI (Python reference project)",
       "has_cd": false,
       "maturity": {
-        "local_validated": true,
-        "ci_validated": true,
+        "source_template_ci_validated": true,
         "deployment_tested": false,
         "note": "CI only: there is no deployment to test."
       },
@@ -64,10 +76,9 @@
       "title": "Snowflake CD (Snowflake CLI, SQL, OIDC)",
       "has_cd": true,
       "maturity": {
-        "local_validated": true,
-        "ci_validated": true,
+        "source_template_ci_validated": true,
         "deployment_tested": false,
-        "note": "Never deployed to a Snowflake account; the OIDC setup follows the official docs but is untested."
+        "note": "Never deployed to a Snowflake account; the OIDC setup follows the official docs but is untested. Snowflake Scripting blocks (EXECUTE IMMEDIATE $$ ... $$) are not parsed by CI; only a server-side run tests them."
       },
       "copies": [
         {"from": "assets/snowflake/project", "to": "snowflake"},
@@ -97,8 +108,7 @@
       "title": "Databricks CD (Declarative Automation Bundle, serverless job, OIDC)",
       "has_cd": true,
       "maturity": {
-        "local_validated": true,
-        "ci_validated": true,
+        "source_template_ci_validated": true,
         "deployment_tested": false,
         "note": "Never deployed to a Databricks workspace; authenticated `bundle validate` and the OIDC exchange are unverified."
       },
@@ -128,6 +138,39 @@
       "environments": ["databricks-demo", "databricks-demo-cleanup"],
       "variables": ["DATABRICKS_HOST", "DATABRICKS_CLIENT_ID", "DATABRICKS_TOKEN_AUDIENCE"],
       "stale_tokens": ["use_cases/", "snowflake-example-checks", "lint-and-test"]
+    },
+    "dbt": {
+      "title": "dbt CD (dbt Core, Snowflake, OIDC)",
+      "has_cd": true,
+      "maturity": {
+        "source_template_ci_validated": true,
+        "deployment_tested": false,
+        "note": "Offline checks and `dbt parse` only. `dbt seed`, `dbt build`, `dbt test` and the OIDC login have never run against a Snowflake account."
+      },
+      "copies": [
+        {"from": "assets/dbt/project", "to": "dbt"},
+        {"from": "assets/dbt/workflows/deploy-dbt.yml", "to": ".github/workflows/deploy-dbt.yml"},
+        {"from": "assets/common/pull_request_template.md", "to": ".github/pull_request_template.md"},
+        {"from": "assets/common/gitignore", "to": ".gitignore"}
+      ],
+      "ci": {
+        "header": "assets/common/ci-header.yml",
+        "job": "assets/dbt/workflows/ci-job.yml",
+        "to": ".github/workflows/ci.yml"
+      },
+      "rewrites": [
+        {"old": "[Snowflake example](../snowflake/README.md#2-snowflake-prerequisites-done-by-an-administrator-not-by-the-workflow)", "new": "Snowflake reference example", "min": 1},
+        {"old": "`../../.github/workflows/deploy-dbt.yml`", "new": "`../.github/workflows/deploy-dbt.yml`", "min": 1},
+        {"old": "(PR, required checks `lint-and-test`, `snowflake-example-checks`, `databricks-example-checks`, `dbt-use-case-checks`)", "new": "(PR, required check `dbt-use-case-checks`)", "min": 1},
+        {"old": "parents[3]", "new": "parents[2]", "min": 1},
+        {"old": "ROOT / \"use_cases\" / \"dbt\"", "new": "ROOT / \"dbt\"", "min": 1},
+        {"old": "use_cases/dbt/ci/validate.py", "new": "dbt/ci/validate.py", "min": 1},
+        {"old": "use_cases/dbt", "new": "dbt", "min": 1}
+      ],
+      "required_checks": ["dbt-use-case-checks"],
+      "environments": ["dbt-demo", "dbt-demo-cleanup"],
+      "variables": ["SNOWFLAKE_ACCOUNT", "SNOWFLAKE_USER", "SNOWFLAKE_ROLE", "SNOWFLAKE_WAREHOUSE", "SNOWFLAKE_DATABASE", "SNOWFLAKE_SCHEMA"],
+      "stale_tokens": ["use_cases/", "snowflake-example-checks", "databricks-example-checks", "lint-and-test"]
     }
   }
 }
