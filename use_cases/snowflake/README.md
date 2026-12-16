@@ -62,7 +62,7 @@ The workflow has `id-token: write` and uses `snowflakedb/snowflake-actions` with
 
 ## 4. Test a change with a pull request
 
-Edit the SQL (for example add a column to the view in `deploy.sql`) and open a PR. CI runs `ci/validate.py` (SQL syntax via sqlglot, workflow policy, no committed credentials) without Snowflake. A generic parser cannot prove Snowflake semantics; the real check is `verify.sql` after deployment. If you change the view, update the expected values in `verify.sql` in the same PR.
+Edit the SQL (for example add a column to the view in `deploy.sql`) and open a PR. CI runs `ci/validate.py` (SQL syntax via sqlglot, workflow policy, no committed credentials) without Snowflake. A generic parser cannot prove Snowflake semantics, and a statement it cannot parse (for example the typo `CREATE TABEL`) fails the check instead of passing. The `EXECUTE IMMEDIATE $$ ... $$` Snowflake Scripting blocks are removed before parsing, so they are **not** checked by CI: they need server-side testing. The real check is `verify.sql` after deployment. If you change the view, update the expected values in `verify.sql` in the same PR.
 
 ## 5. Deploy
 

@@ -2,6 +2,9 @@
 
 Not a proof that the SQL is correct: a generic parser cannot judge Snowflake semantics.
 It catches syntax slips, and checks the workflow's security and gating properties.
+
+Snowflake Scripting blocks (EXECUTE IMMEDIATE $$ ... $$) are removed before parsing because a generic
+parser cannot read them. They are NOT checked here: only running them in Snowflake tests them.
 """
 
 import re
@@ -10,6 +13,7 @@ from pathlib import Path
 
 import sqlglot
 import yaml
+from sqlglot import exp
 
 ROOT = Path(__file__).resolve().parents[3]
 EXAMPLE = ROOT / "use_cases" / "snowflake"
@@ -34,9 +38,14 @@ for name in ("deploy.sql", "verify.sql", "cleanup.sql"):
     text = re.sub(r"<%\s*schema\s*%>", "DEMO_SCHEMA", text)
     text = re.sub(r"EXECUTE IMMEDIATE \$\$.*?\$\$;", "", text, flags=re.S)
     try:
-        sqlglot.parse(text, read="snowflake")
+        statements = [s for s in sqlglot.parse(text, read="snowflake") if s is not None]
     except sqlglot.errors.SqlglotError as exc:
+        statements = []
         errors.append(f"{name}: SQL does not parse: {exc}")
+    for statement in statements:
+        # For syntax it cannot parse (for example the typo CREATE TABEL) sqlglot falls back to a generic
+        # Command node instead of raising. That is an unparsed statement, not a valid one.
+        check(not isinstance(statement, exp.Command), f"{name}: unsupported or invalid SQL: {statement.sql()[:60]}")
     check("<%" not in text, f"{name}: unresolved template variable")
     code = re.sub(r"'[^']*'", "''", re.sub(r"--.*", "", text))
     check(not re.search(r"\b(USE|GRANT|CREATE\s+(OR\s+REPLACE\s+)?(DATABASE|SCHEMA|ROLE|USER))\b", code, re.I),
@@ -90,3 +99,4 @@ if errors:
     print("\n".join(f"FAIL: {e}" for e in errors))
     sys.exit(1)
 print("snowflake-cd static checks passed")
+print("NOT checked here: Snowflake Scripting blocks (EXECUTE IMMEDIATE $$ ... $$); they need server-side testing")

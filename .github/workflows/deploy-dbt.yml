@@ -1,0 +1,114 @@
+# Manual CD for use_cases/dbt. Never runs on push or pull request.
+# Two GitHub Environments act as the approval gates (configure required reviewers on each):
+#   dbt-demo          -> deploy (dbt build, then verification of the expected results)
+#   dbt-demo-cleanup  -> cleanup (separate approvers)
+# Target (account, user, role, warehouse, database, schema) comes from Environment variables;
+# the workflow fails closed if any is missing. No secrets are used with OIDC.
+name: Deploy dbt demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Operation to run
+        type: choice
+        options: [deploy, cleanup]
+        default: deploy
+      confirm_cleanup:
+        description: 'Cleanup only: type the schema name to confirm'
+        type: string
+        default: ""
+
+# Least privilege: read the repo, and mint an OIDC token for Snowflake.
+permissions:
+  contents: read
+  id-token: write
+
+# One run per target at a time; never cancel a deployment midway.
+concurrency:
+  group: dbt-demo
+  cancel-in-progress: false
+
+jobs:
+  run:
+    # Only the protected default branch may deploy or clean up.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.action == 'cleanup' && 'dbt-demo-cleanup' || 'dbt-demo' }}
+    defaults:
+      run:
+        working-directory: use_cases/dbt
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ vars.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ vars.SNOWFLAKE_USER }}
+      SNOWFLAKE_ROLE: ${{ vars.SNOWFLAKE_ROLE }}
+      SNOWFLAKE_WAREHOUSE: ${{ vars.SNOWFLAKE_WAREHOUSE }}
+      SNOWFLAKE_DATABASE: ${{ vars.SNOWFLAKE_DATABASE }}
+      SNOWFLAKE_SCHEMA: ${{ vars.SNOWFLAKE_SCHEMA }}
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+      ACTION: ${{ inputs.action }}
+      CONFIRM_CLEANUP: ${{ inputs.confirm_cleanup }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check configuration (fail closed)
+        run: |
+          for name in SNOWFLAKE_ACCOUNT SNOWFLAKE_USER SNOWFLAKE_ROLE SNOWFLAKE_WAREHOUSE SNOWFLAKE_DATABASE SNOWFLAKE_SCHEMA; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing Environment variable $name"
+              exit 1
+            fi
+          done
+          # Database and schema are used in SQL and as object names: allow plain unquoted identifiers only.
+          for name in SNOWFLAKE_DATABASE SNOWFLAKE_SCHEMA; do
+            if ! [[ "${!name}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+              echo "::error::$name must be an unquoted identifier ([A-Za-z_][A-Za-z0-9_]*)"
+              exit 1
+            fi
+          done
+          if [ "$ACTION" = "cleanup" ] && [ "$CONFIRM_CLEANUP" != "$SNOWFLAKE_SCHEMA" ]; then
+            echo "::error::Cleanup requires confirm_cleanup to equal the target schema name"
+            exit 1
+          fi
+          echo "Target: $SNOWFLAKE_DATABASE.$SNOWFLAKE_SCHEMA as role $SNOWFLAKE_ROLE, action $ACTION, commit $GITHUB_SHA"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      # Official Snowflake action: with use-oidc it requests the GitHub OIDC token (needs id-token: write)
+      # and exports SNOWFLAKE_TOKEN, which profiles.yml passes to dbt as workload identity (OIDC).
+      # It also installs Snowflake CLI, which dbt does not use.
+      - uses: snowflakedb/snowflake-actions@39282d1b227a23e62b8bf4884d424eee3f64b123 # v3.5.3
+        with:
+          use-oidc: true
+          cli-version: "3.36.0"
+
+      - name: Install dbt (pinned versions)
+        run: pip install -r requirements.txt
+
+      # Seeds, models and tests in dependency order. The verification test is excluded here and run
+      # on its own below, so a wrong result is reported as a verification failure.
+      - name: Build and test
+        if: inputs.action == 'deploy'
+        run: dbt build --exclude tag:verify
+      - name: Verify expected results
+        if: inputs.action == 'deploy'
+        run: dbt test --select tag:verify
+      - name: Cleanup
+        if: inputs.action == 'cleanup'
+        run: dbt run-operation cleanup_demo_objects
+
+      - name: Record result
+        if: always()
+        run: |
+          {
+            echo "### dbt demo: $ACTION"
+            echo "- Status: ${{ job.status }}"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Target: $SNOWFLAKE_DATABASE.$SNOWFLAKE_SCHEMA"
+            echo "- Run by: $GITHUB_ACTOR"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -7,7 +7,7 @@ import scaffold_lib
 import validate_project
 from conftest import require
 
-PLATFORMS = ["snowflake", "databricks", "generic"]
+PLATFORMS = ["snowflake", "databricks", "dbt", "generic"]
 
 
 def tools_for(platform: str) -> tuple[str, ...]:
@@ -15,6 +15,7 @@ def tools_for(platform: str) -> tuple[str, ...]:
     return {
         "databricks": (*base, "ruff", "pytest"),
         "snowflake": (*base, "sqlglot"),
+        "dbt": (*base, "sqlglot", "dbt"),
         "generic": ("actionlint", "ruff", "pytest"),
     }[platform]
 
@@ -63,6 +64,132 @@ def test_destructive_sql_in_deploy_is_caught(render):
     deploy = out / "snowflake/deploy.sql"
     deploy.write_text(deploy.read_text() + "\nDROP TABLE x.y.z;\n")
     assert validate_project.validate(out, "snowflake")["overall"] == "failed"
+
+
+INVALID_SQL = "CREATE TABEL x (a int);"
+
+
+def test_invalid_snowflake_sql_is_rejected_not_treated_as_a_command(render):
+    """C1: sqlglot parses `CREATE TABEL` as a generic Command; that must fail, not pass."""
+    require("yaml", "sqlglot")
+    out = render("snowflake")
+    assert validate_project.validate(out, "snowflake")["overall"] == "passed"
+    for name in ("deploy.sql", "verify.sql", "cleanup.sql"):
+        original = (out / "snowflake" / name).read_text()
+        (out / "snowflake" / name).write_text(original + "\n" + INVALID_SQL + "\n")
+        result = validate_project.validate(out, "snowflake")
+        assert result["overall"] == "failed", name
+        check = next(c for c in result["checks"] if c["name"] == "snowflake/ci/validate.py")
+        assert "unsupported or invalid SQL" in check["detail"], name
+        (out / "snowflake" / name).write_text(original)
+
+
+def test_valid_snowflake_sql_still_passes_with_scripting_blocks(render):
+    require("yaml", "sqlglot")
+    out = render("snowflake")
+    assert "EXECUTE IMMEDIATE $$" in (out / "snowflake/deploy.sql").read_text()
+    result = validate_project.validate(out, "snowflake")
+    assert result["overall"] == "passed"
+    assert any("Scripting" in item for item in result["not_validated"])
+
+
+def test_scripting_limit_is_documented_in_the_snowflake_readme(render):
+    readme = (render("snowflake") / "snowflake/README.md").read_text()
+    assert "server-side testing" in readme
+
+
+def mutate(out, rel, old, new):
+    path = out / rel
+    text = path.read_text()
+    assert old in text, (rel, old)
+    path.write_text(text.replace(old, new))
+
+
+def failing_validator(out):
+    result = validate_project.validate(out, "dbt")
+    check = next(c for c in result["checks"] if c["name"] == "dbt/ci/validate.py")
+    return result["overall"], check
+
+
+def test_dbt_report_separates_what_was_not_validated(render):
+    require("yaml", "sqlglot", "dbt")
+    out = render("dbt")
+    result = validate_project.validate(out, "dbt")
+    assert result["overall"] == "passed"
+    assert any("dbt build" in item for item in result["not_validated"])
+    assert not any("snowflake" in c["name"].lower() and c["status"] == "passed" for c in result["checks"])
+
+
+@pytest.mark.parametrize(
+    ("rel", "old", "new", "message"),
+    [
+        ("dbt/models/marts/sales_by_unit.sql", "select", "selec", "does not parse"),
+        (
+            "dbt/models/marts/sales_by_unit.sql",
+            "select",
+            "CREATE TABEL x (a int); select",
+            "unsupported or invalid SQL",
+        ),
+        ("dbt/seeds/raw_sales.csv", "Retail,100,12000.00", "Retail,101,12000.00", "differ from the seed totals"),
+        ("dbt/requirements.txt", "dbt-core==", "dbt-core>=", "pin"),
+        ("dbt/requirements.txt", "dbt-core==1.12.8", "dbt-core==1.9.0", "outside require-dbt-version"),
+        (
+            "dbt/profiles.yml",
+            "workload_identity\n",
+            "workload_identity\n      password: x\n",
+            "must not define password",
+        ),
+        ("dbt/profiles.yml", "{{ env_var('SNOWFLAKE_ROLE', 'unset') }}", "SYSADMIN", "role must come from env_var"),
+        ("dbt/dbt_project.yml", "profile: phdata_dbt_demo", "profile: other", "profile is not defined"),
+        ("dbt/macros/cleanup.sql", "phdata-demo:dbt-cd", "nothing", "ownership marker"),
+        (
+            ".github/workflows/deploy-dbt.yml",
+            "  workflow_dispatch:",
+            "  push:\n  workflow_dispatch:",
+            "only on workflow_dispatch",
+        ),
+        (
+            ".github/workflows/deploy-dbt.yml",
+            "if: github.ref == 'refs/heads/main'",
+            "if: true",
+            "not restricted to main",
+        ),
+        (
+            ".github/workflows/deploy-dbt.yml",
+            "run: dbt build --exclude tag:verify",
+            "run: echo ${{ inputs.action }}",
+            "expression injected",
+        ),
+        (
+            ".github/workflows/deploy-dbt.yml",
+            "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "actions/checkout@v4",
+            "not pinned",
+        ),
+        (
+            ".github/workflows/deploy-dbt.yml",
+            "  contents: read\n  id-token: write\n",
+            "  contents: read\n  id-token: write\n  packages: write\n",
+            "permissions",
+        ),
+        (".github/workflows/ci.yml", "contents: read", "contents: write", "read-only"),
+    ],
+)
+def test_dbt_negative_cases_are_caught(render, rel, old, new, message):
+    require("yaml", "sqlglot")
+    out = render("dbt")
+    mutate(out, rel, old, new)
+    overall, check = failing_validator(out) if rel != "x" else (None, None)
+    assert overall == "failed"
+    assert message in check["detail"], check["detail"]
+
+
+def test_dbt_parse_failure_is_reported(render):
+    require("yaml", "sqlglot", "dbt")
+    out = render("dbt")
+    mutate(out, "dbt/models/marts/sales_by_unit.sql", "ref('stg_sales')", "ref('missing_model')")
+    result = validate_project.validate(out, "dbt")
+    assert any(c["name"] == "dbt parse (offline)" and c["status"] == "failed" for c in result["checks"])
 
 
 # Built at runtime so this file itself contains no secret-shaped literal (push protection, scanners).

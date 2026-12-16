@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: stg_sales
+    description: "phdata-demo:dbt-cd Typed and trimmed sales rows, one per period and business unit."
+    columns:
+      - name: reporting_period
+        data_tests: [not_null]
+      - name: business_unit
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Retail, Wholesale]
+      - name: transactions
+        data_tests: [not_null]
+      - name: revenue
+        data_tests: [not_null]

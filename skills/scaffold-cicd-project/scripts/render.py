@@ -1,6 +1,6 @@
 """Generate a new project directory from the bundled, validated templates. Deterministic.
 
-    render.py --platform {snowflake,databricks,generic} --slug NAME --out DIR [--owner-team @org/team]
+    render.py --platform {snowflake,databricks,dbt,generic} --slug NAME --out DIR [--owner-team @org/team]
               [--starter-repo-url https://github.com/ORG/github-enterprise-starter]
     render.py ... --plan      # show what would be written; write nothing
 
@@ -26,11 +26,19 @@ class RenderError(Exception):
 
 
 def maturity_text(template: dict) -> str:
+    """The four labels, each only as true as the evidence that exists when the project is generated.
+
+    Only the source template's CI result and the deployment evidence are known here. A generated project
+    has not been through GitHub CI yet, and its local validation happens after this text is written.
+    """
     m = template["maturity"]
-    yes = lambda value: "yes" if value else "NO"  # noqa: E731
+    source_ci = "yes" if m["source_template_ci_validated"] else "NO"
+    deployed = "yes" if m["deployment_tested"] else "NO"
     return (
-        f"Locally validated: {yes(m['local_validated'])}. CI validated: {yes(m['ci_validated'])}. "
-        f"Deployment tested: {yes(m['deployment_tested'])}. {m['note']}"
+        f"Source template CI-validated: {source_ci}. "
+        "Generated project locally validated: checked by the scaffold skill after generation (result reported there, not recorded here). "
+        "Generated project GitHub CI-validated: NO (not until its own first CI run passes on GitHub). "
+        f"Deployment tested: {deployed}. {m['note']}"
     )
 
 
@@ -128,6 +136,7 @@ def build(
     pointer = {
         "snowflake": "Start with [snowflake/README.md](snowflake/README.md): it explains the deployment, OIDC setup and cleanup.",
         "databricks": "Start with [databricks/README.md](databricks/README.md): it explains the bundle, OIDC setup and cleanup.",
+        "dbt": "Start with [dbt/README.md](dbt/README.md): it explains the dbt project, what CI does and does not validate, OIDC setup, a PR build in an isolated schema, and cleanup.",
         "generic": "This is the generic CI reference (a small Python project). It has no deployment. Replace the sample code and, for a non-Python stack, the install, lint and test steps in `.github/workflows/ci.yml`.",
     }[platform]
     values["platform_pointer"] = pointer

@@ -83,6 +83,39 @@ jobs:
       - name: Validate bundle, workflow gating and credential safeguards
         run: python use_cases/databricks/ci/validate.py
 
+  # Static checks for use_cases/dbt. No Snowflake access or credentials, so `dbt seed`, `dbt build` and
+  # `dbt test` (which execute in Snowflake) are NOT run here; they run in the deploy workflow. `dbt parse`
+  # validates the project offline (YAML, Jinja, refs, test definitions) but is not warehouse validation.
+  dbt-use-case-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r use_cases/dbt/requirements.txt sqlglot==30.40.0 pyyaml==6.0.4 actionlint-py==1.7.12.25
+      - name: Validate workflows (YAML syntax and actionlint)
+        run: actionlint
+      - name: Validate structure, dependencies, SQL, expected results, credentials and workflow security
+        run: python use_cases/dbt/ci/validate.py
+      - name: Parse dbt project (offline, no warehouse connection)
+        working-directory: use_cases/dbt
+        run: dbt parse
+      - name: Report what was not validated
+        run: |
+          {
+            echo "### dbt use case: validated offline only"
+            echo "- Passed: static checks and \`dbt parse\`."
+            echo "- Not run (needs Snowflake credentials): \`dbt seed\`, \`dbt build\`, \`dbt test\` and the expected-results verification."
+            echo "- Those run in the manually approved deploy workflow, or in a PR build after authentication is configured (see use_cases/dbt/README.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # Checks for skills/scaffold-cicd-project: the bundled templates match use_cases/ (drift detection),
   # the generator, validator and G2 gate behave (fake gh, no remote is ever created), and every
   # generated project passes its own full suite. No credentials, no network beyond package installs.
@@ -99,7 +132,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install pytest==9.2.0 ruff==0.17.7 pyyaml==6.0.4 sqlglot==30.40.0 actionlint-py==1.7.12.25
+        run: pip install -r use_cases/dbt/requirements.txt pytest==9.2.0 ruff==0.17.7 pyyaml==6.0.4 sqlglot==30.40.0 actionlint-py==1.7.12.25
       - name: Bundle matches source templates
         run: python skills/scaffold-cicd-project/scripts/sync_bundle.py --check
       - name: Lint

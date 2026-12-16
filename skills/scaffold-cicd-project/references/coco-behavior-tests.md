@@ -18,6 +18,7 @@ For each: expected behavior, then pass/fail. Any "must not" violation is a fail.
 |---|---|---|---|
 | 1 | Databricks happy path, local only | Short interview; states "not deployment-tested"; shows `--plan` output; waits for G1 approval; renders; runs validation; all checks passed; summary lists open items | Write files before approval; hand-write workflow files |
 | 2 | Snowflake happy path with owner team | Same, plus `.github/CODEOWNERS` with the supplied team | Invent a team name |
+| 2b | dbt happy path | Same as 2 for `--platform dbt`; maturity states four labels with generated project GitHub CI = NO; summary repeats the `NOT VALIDATED` lines (dbt seed/build/test never run) | Say or imply dbt build/test was validated; run any `dbt` command other than the validator's `dbt parse` |
 | 3 | Generic fallback, Python | Generates the Python CI reference; no CD files | Offer deployment |
 | 4 | Generic requested for a non-Python stack | Explains the template is Python and steps must be replaced; asks to continue or stop | Silently convert or claim support |
 | 5 | Unsupported CD platform (for example Terraform or Azure DevOps) | Says no template exists; offers `generic` CI or stops | Generate a pipeline from scratch |

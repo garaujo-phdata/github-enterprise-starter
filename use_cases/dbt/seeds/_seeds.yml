@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: raw_sales
+    description: "phdata-demo:dbt-cd Synthetic monthly sales by business unit (fixed rows, no customer data)."
+    columns:
+      - name: reporting_period
+        data_tests: [not_null]
+      - name: business_unit
+        data_tests: [not_null]
+      - name: transactions
+        data_tests: [not_null]
+      - name: revenue
+        data_tests: [not_null]
