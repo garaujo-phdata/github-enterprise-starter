@@ -1,0 +1,14 @@
+# Dev configuration for the skill's own scripts and tests. The bundled assets are verbatim copies of
+# the source examples (checked by sync_bundle.py) and are linted in their own projects, not here.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["assets"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# User-facing message strings are long prose; the formatter keeps code within the line length.
+ignore = ["E501"]

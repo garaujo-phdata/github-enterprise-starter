@@ -1,0 +1,133 @@
+{
+  "kit_version": "0.1.0",
+  "bundle": [
+    {"source": "DECISION-MATRIX.md", "asset": "references/decision-matrix.md"},
+    {"source": "use_cases/generic/.gitignore", "asset": "assets/common/gitignore"},
+    {"source": "use_cases/generic/.github/pull_request_template.md", "asset": "assets/common/pull_request_template.md"},
+    {
+      "source_dir": "use_cases/generic",
+      "asset_dir": "assets/generic/project",
+      "exclude": ["README.md"]
+    },
+    {
+      "source_dir": "use_cases/snowflake",
+      "asset_dir": "assets/snowflake/project"
+    },
+    {
+      "source": ".github/workflows/deploy-snowflake.yml",
+      "asset": "assets/snowflake/workflows/deploy-snowflake.yml"
+    },
+    {
+      "source": ".github/workflows/ci.yml",
+      "job": "snowflake-example-checks",
+      "asset": "assets/snowflake/workflows/ci-job.yml"
+    },
+    {
+      "source_dir": "use_cases/databricks",
+      "asset_dir": "assets/databricks/project"
+    },
+    {
+      "source": ".github/workflows/deploy-databricks.yml",
+      "asset": "assets/databricks/workflows/deploy-databricks.yml"
+    },
+    {
+      "source": ".github/workflows/ci.yml",
+      "job": "databricks-example-checks",
+      "asset": "assets/databricks/workflows/ci-job.yml"
+    }
+  ],
+  "authored": [
+    "assets/common/ci-header.yml",
+    "assets/common/README.tmpl.md",
+    "assets/common/NEXT-STEPS.tmpl.md",
+    "assets/common/CODEOWNERS.tmpl"
+  ],
+  "templates": {
+    "generic": {
+      "title": "Generic CI (Python reference project)",
+      "has_cd": false,
+      "maturity": {
+        "local_validated": true,
+        "ci_validated": true,
+        "deployment_tested": false,
+        "note": "CI only: there is no deployment to test."
+      },
+      "copies": [{"from": "assets/generic/project", "to": "."}],
+      "ci": null,
+      "rewrites": [],
+      "required_checks": ["lint-and-test"],
+      "environments": [],
+      "variables": [],
+      "stale_tokens": ["use_cases/"]
+    },
+    "snowflake": {
+      "title": "Snowflake CD (Snowflake CLI, SQL, OIDC)",
+      "has_cd": true,
+      "maturity": {
+        "local_validated": true,
+        "ci_validated": true,
+        "deployment_tested": false,
+        "note": "Never deployed to a Snowflake account; the OIDC setup follows the official docs but is untested."
+      },
+      "copies": [
+        {"from": "assets/snowflake/project", "to": "snowflake"},
+        {"from": "assets/snowflake/workflows/deploy-snowflake.yml", "to": ".github/workflows/deploy-snowflake.yml"},
+        {"from": "assets/common/pull_request_template.md", "to": ".github/pull_request_template.md"},
+        {"from": "assets/common/gitignore", "to": ".gitignore"}
+      ],
+      "ci": {
+        "header": "assets/common/ci-header.yml",
+        "job": "assets/snowflake/workflows/ci-job.yml",
+        "to": ".github/workflows/ci.yml"
+      },
+      "rewrites": [
+        {"old": "`../../.github/workflows/deploy-snowflake.yml`", "new": "`../.github/workflows/deploy-snowflake.yml`", "min": 1},
+        {"old": "(PR, required checks `lint-and-test` and `snowflake-example-checks`)", "new": "(PR, required check `snowflake-example-checks`)", "min": 1},
+        {"old": "parents[3]", "new": "parents[2]", "min": 1},
+        {"old": "ROOT / \"use_cases\" / \"snowflake\"", "new": "ROOT / \"snowflake\"", "min": 1},
+        {"old": "use_cases/snowflake/ci/validate.py", "new": "snowflake/ci/validate.py", "min": 1},
+        {"old": "use_cases/snowflake", "new": "snowflake", "min": 1}
+      ],
+      "required_checks": ["snowflake-example-checks"],
+      "environments": ["snowflake-demo", "snowflake-demo-cleanup"],
+      "variables": ["SNOWFLAKE_ACCOUNT", "SNOWFLAKE_USER", "SNOWFLAKE_ROLE", "SNOWFLAKE_WAREHOUSE", "SNOWFLAKE_DATABASE", "SNOWFLAKE_SCHEMA"],
+      "stale_tokens": ["use_cases/", "databricks-example-checks", "lint-and-test"]
+    },
+    "databricks": {
+      "title": "Databricks CD (Declarative Automation Bundle, serverless job, OIDC)",
+      "has_cd": true,
+      "maturity": {
+        "local_validated": true,
+        "ci_validated": true,
+        "deployment_tested": false,
+        "note": "Never deployed to a Databricks workspace; authenticated `bundle validate` and the OIDC exchange are unverified."
+      },
+      "copies": [
+        {"from": "assets/databricks/project", "to": "databricks"},
+        {"from": "assets/databricks/workflows/deploy-databricks.yml", "to": ".github/workflows/deploy-databricks.yml"},
+        {"from": "assets/common/pull_request_template.md", "to": ".github/pull_request_template.md"},
+        {"from": "assets/common/gitignore", "to": ".gitignore"}
+      ],
+      "ci": {
+        "header": "assets/common/ci-header.yml",
+        "job": "assets/databricks/workflows/ci-job.yml",
+        "to": ".github/workflows/ci.yml"
+      },
+      "rewrites": [
+        {"old": "Same data as use_cases/snowflake.", "new": "Same data as the Snowflake example.", "min": 1},
+        {"old": "[`use_cases/snowflake`](../snowflake/)", "new": "the Snowflake reference example", "min": 1},
+        {"old": "`../../.github/workflows/deploy-databricks.yml`", "new": "`../.github/workflows/deploy-databricks.yml`", "min": 1},
+        {"old": "(PR, required checks `lint-and-test`, `snowflake-example-checks`, `databricks-example-checks`)", "new": "(PR, required check `databricks-example-checks`)", "min": 1},
+        {"old": "parents[3]", "new": "parents[2]", "min": 1},
+        {"old": "ROOT / \"use_cases\" / \"databricks\"", "new": "ROOT / \"databricks\"", "min": 1},
+        {"old": "use_cases/databricks/ci/validate.py", "new": "databricks/ci/validate.py", "min": 1},
+        {"old": "use_cases/databricks", "new": "databricks", "min": 1},
+        {"old": "phdata-databricks-cd-demo", "new": "{slug}", "min": 1}
+      ],
+      "required_checks": ["databricks-example-checks"],
+      "environments": ["databricks-demo", "databricks-demo-cleanup"],
+      "variables": ["DATABRICKS_HOST", "DATABRICKS_CLIENT_ID", "DATABRICKS_TOKEN_AUDIENCE"],
+      "stale_tokens": ["use_cases/", "snowflake-example-checks", "lint-and-test"]
+    }
+  }
+}

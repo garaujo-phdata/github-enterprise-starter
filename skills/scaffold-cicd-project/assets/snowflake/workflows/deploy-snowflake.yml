@@ -1,0 +1,111 @@
+# Manual CD for use_cases/snowflake. Never runs on push or pull request.
+# Two GitHub Environments act as the approval gates (configure required reviewers on each):
+#   snowflake-demo          -> deploy
+#   snowflake-demo-cleanup  -> cleanup (separate approvers)
+# Target (account, user, role, warehouse, database, schema) comes from Environment variables;
+# the workflow fails closed if any is missing. No secrets are used with OIDC.
+name: Deploy Snowflake demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Operation to run
+        type: choice
+        options: [deploy, cleanup]
+        default: deploy
+      confirm_cleanup:
+        description: 'Cleanup only: type the schema name to confirm'
+        type: string
+        default: ""
+
+# Least privilege: read the repo, and mint an OIDC token for Snowflake.
+permissions:
+  contents: read
+  id-token: write
+
+# One run per target at a time; never cancel a deployment midway.
+concurrency:
+  group: snowflake-demo
+  cancel-in-progress: false
+
+jobs:
+  run:
+    # Only the protected default branch may deploy or clean up.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.action == 'cleanup' && 'snowflake-demo-cleanup' || 'snowflake-demo' }}
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ vars.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ vars.SNOWFLAKE_USER }}
+      SNOWFLAKE_ROLE: ${{ vars.SNOWFLAKE_ROLE }}
+      SNOWFLAKE_WAREHOUSE: ${{ vars.SNOWFLAKE_WAREHOUSE }}
+      SNOWFLAKE_DATABASE: ${{ vars.SNOWFLAKE_DATABASE }}
+      SNOWFLAKE_SCHEMA: ${{ vars.SNOWFLAKE_SCHEMA }}
+      ACTION: ${{ inputs.action }}
+      CONFIRM_CLEANUP: ${{ inputs.confirm_cleanup }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check configuration (fail closed)
+        run: |
+          for name in SNOWFLAKE_ACCOUNT SNOWFLAKE_USER SNOWFLAKE_ROLE SNOWFLAKE_WAREHOUSE SNOWFLAKE_DATABASE SNOWFLAKE_SCHEMA; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing Environment variable $name"
+              exit 1
+            fi
+          done
+          # Database and schema are substituted into SQL: allow plain unquoted identifiers only.
+          for name in SNOWFLAKE_DATABASE SNOWFLAKE_SCHEMA; do
+            if ! [[ "${!name}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+              echo "::error::$name must be an unquoted identifier ([A-Za-z_][A-Za-z0-9_]*)"
+              exit 1
+            fi
+          done
+          if [ "$ACTION" = "cleanup" ] && [ "$CONFIRM_CLEANUP" != "$SNOWFLAKE_SCHEMA" ]; then
+            echo "::error::Cleanup requires confirm_cleanup to equal the target schema name"
+            exit 1
+          fi
+          echo "Target: $SNOWFLAKE_DATABASE.$SNOWFLAKE_SCHEMA as role $SNOWFLAKE_ROLE, action $ACTION, commit $GITHUB_SHA"
+
+      # Official Snowflake action: installs the pinned CLI and, with use-oidc, requests the GitHub OIDC
+      # token (needs id-token: write) and exports SNOWFLAKE_AUTHENTICATOR=WORKLOAD_IDENTITY,
+      # SNOWFLAKE_WORKLOAD_IDENTITY_PROVIDER=OIDC, SNOWFLAKE_AUDIENCE and SNOWFLAKE_TOKEN for later steps.
+      - uses: snowflakedb/snowflake-actions@39282d1b227a23e62b8bf4884d424eee3f64b123 # v3.5.3
+        with:
+          use-oidc: true
+          cli-version: "3.36.0"
+
+      # Each script runs through the same wrapper; a SQL error makes snow exit nonzero and fails the step.
+      - name: Deploy
+        if: inputs.action == 'deploy'
+        working-directory: use_cases/snowflake
+        run: |
+          snow sql -x --role "$SNOWFLAKE_ROLE" --warehouse "$SNOWFLAKE_WAREHOUSE" \
+            -D "db=$SNOWFLAKE_DATABASE" -D "schema=$SNOWFLAKE_SCHEMA" -f deploy.sql
+      - name: Verify
+        if: inputs.action == 'deploy'
+        working-directory: use_cases/snowflake
+        run: |
+          snow sql -x --role "$SNOWFLAKE_ROLE" --warehouse "$SNOWFLAKE_WAREHOUSE" \
+            -D "db=$SNOWFLAKE_DATABASE" -D "schema=$SNOWFLAKE_SCHEMA" -f verify.sql
+      - name: Cleanup
+        if: inputs.action == 'cleanup'
+        working-directory: use_cases/snowflake
+        run: |
+          snow sql -x --role "$SNOWFLAKE_ROLE" --warehouse "$SNOWFLAKE_WAREHOUSE" \
+            -D "db=$SNOWFLAKE_DATABASE" -D "schema=$SNOWFLAKE_SCHEMA" -f cleanup.sql
+
+      - name: Record result
+        if: always()
+        run: |
+          {
+            echo "### Snowflake demo: $ACTION"
+            echo "- Status: ${{ job.status }}"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Target: $SNOWFLAKE_DATABASE.$SNOWFLAKE_SCHEMA"
+            echo "- Run by: $GITHUB_ACTOR"
+          } >> "$GITHUB_STEP_SUMMARY"
