@@ -5,6 +5,7 @@ It catches syntax slips, and checks the workflow's security and gating propertie
 
 Snowflake Scripting blocks (EXECUTE IMMEDIATE $$ ... $$) are removed before parsing because a generic
 parser cannot read them. They are NOT checked here: only running them in Snowflake tests them.
+One narrow textual check does cover them: the exception codes they declare (see EXCEPTION_CODES below).
 """
 
 import re
@@ -25,6 +26,13 @@ errors: list[str] = []
 ALLOWED_STATEMENTS = (exp.Create, exp.Merge, exp.Drop, exp.Select, exp.SetOperation, exp.Insert, exp.Update, exp.Alter)
 
 
+# Exception codes declared in Scripting blocks, `EXCEPTION (-20xxx, '...')`. The Snowflake docs give -20000..-20999,
+# but a live run (TASK-008 CP-E) rejected -20000 ("Invalid error code '-20,000'") while -20001 and -20010 were accepted.
+# So codes must be -20001..-20999 and unique within one script. This is a text check on the raw file, not a
+# substitute for running the block in Snowflake.
+EXCEPTION_CODES = re.compile(r"\bEXCEPTION\s*\(\s*(-?\d+)\s*,", re.IGNORECASE)
+
+
 def check(ok: bool, message: str) -> None:
     if not ok:
         errors.append(message)
@@ -37,6 +45,10 @@ for name in ("deploy.sql", "verify.sql", "cleanup.sql"):
     if not path.exists():
         continue
     text = path.read_text()
+    codes = [int(c) for c in EXCEPTION_CODES.findall(text)]
+    for code in codes:
+        check(-20999 <= code <= -20001, f"{name}: exception code {code} outside -20999..-20001 (-20000 was rejected by Snowflake)")
+    check(len(codes) == len(set(codes)), f"{name}: duplicate exception codes {codes}")
     # Fill template variables, and drop scripting blocks (Snowflake-specific, not parseable generically).
     text = re.sub(r"<%\s*db\s*%>", "DEMO_DB", text)
     text = re.sub(r"<%\s*schema\s*%>", "DEMO_SCHEMA", text)
@@ -107,4 +119,4 @@ if errors:
     print("\n".join(f"FAIL: {e}" for e in errors))
     sys.exit(1)
 print("snowflake-cd static checks passed")
-print("NOT checked here: Snowflake Scripting blocks (EXECUTE IMMEDIATE $$ ... $$); they need server-side testing")
+print("NOT checked here: Snowflake Scripting blocks (EXECUTE IMMEDIATE $$ ... $$) beyond their exception codes; they need server-side testing")
