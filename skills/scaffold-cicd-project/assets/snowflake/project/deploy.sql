@@ -5,7 +5,7 @@
 -- Prerequisite check: refuse to touch same-named objects that this example does not own.
 EXECUTE IMMEDIATE $$
 DECLARE
-    not_ours EXCEPTION (-20000, 'deploy refused: DEMO_SALES or DEMO_SALES_BY_UNIT exists without the phdata-demo:snowflake-cd comment');
+    not_ours EXCEPTION (-20001, 'deploy refused: DEMO_SALES or DEMO_SALES_BY_UNIT exists without the phdata-demo:snowflake-cd comment');
     foreign_objects NUMBER;
 BEGIN
     SELECT COUNT(*) INTO :foreign_objects FROM <% db %>.INFORMATION_SCHEMA.TABLES

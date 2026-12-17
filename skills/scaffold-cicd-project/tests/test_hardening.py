@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import subprocess
 import sys
 
@@ -48,6 +49,40 @@ def test_unsupported_ast_nodes_are_not_valid_sql(render):
         code, output = run_validator(out, "snowflake/ci/validate.py")
         assert code == 1 and f"({node})" in output, output
         path.write_text(original)
+
+
+@pytest.mark.parametrize("name", ["deploy.sql", "verify.sql", "cleanup.sql"])
+@pytest.mark.parametrize("code", [-20000, -19999, -21000, 20001])
+def test_snowflake_validator_rejects_bad_exception_codes(render, name, code):
+    """TASK-008 CP-E: Snowflake rejected `EXCEPTION (-20000, ...)` live although the docs allow it, and the
+    sqlglot-based check cannot see inside Scripting blocks. The textual code check must catch it."""
+    require("yaml", "sqlglot")
+    out = render("snowflake")
+    path = out / "snowflake" / name
+    text = path.read_text()
+    first = re.search(r"EXCEPTION \((-?\d+),", text).group(0)
+    path.write_text(text.replace(first, f"EXCEPTION ({code},", 1))
+    status, output = run_validator(out, "snowflake/ci/validate.py")
+    assert status == 1 and f"exception code {code}" in output, output
+
+
+def test_snowflake_validator_rejects_duplicate_exception_codes(render):
+    require("yaml", "sqlglot")
+    out = render("snowflake")
+    path = out / "snowflake/verify.sql"
+    path.write_text(path.read_text().replace("EXCEPTION (-20002,", "EXCEPTION (-20001,", 1))
+    status, output = run_validator(out, "snowflake/ci/validate.py")
+    assert status == 1 and "duplicate exception codes" in output, output
+
+
+def test_generated_snowflake_scripts_use_accepted_exception_codes(render):
+    """The shipped scripts declare only codes that a live Snowflake run accepted (-20001, -20002, -20003, -20010)."""
+    out = render("snowflake")
+    codes = {
+        name: [int(c) for c in re.findall(r"EXCEPTION \((-?\d+),", (out / "snowflake" / name).read_text())]
+        for name in ("deploy.sql", "verify.sql", "cleanup.sql")
+    }
+    assert codes == {"deploy.sql": [-20001], "verify.sql": [-20001, -20002, -20003], "cleanup.sql": [-20010]}
 
 
 def test_valid_template_sql_is_still_accepted(render):
