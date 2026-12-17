@@ -32,7 +32,7 @@ None found in the repo. Expected-but-not-blocking risks: first deploy may fail o
 
 | ID | Prerequisite | Who |
 |---|---|---|
-| P1 | Snowflake Trial account, created by the owner personally; not Sobi's or phData's | Owner |
+| P1 | Snowflake Trial account: **provided** (HRGAKIA-OQ17502, AWS_SA_EAST_1, ACCOUNTADMIN, Snowflake 10.44.101; details in CP-A-008 §0). Edition and trial limits still to record | Done by owner; edition TBD |
 | P2 | GitHub owner/repo for validation (D1), visibility (D4) | Owner |
 | P3 | Databricks workspace for the lab (type/plan unknown; a free tier may or may not support service-principal federation, **unverified**) | Owner |
 | P4 | Databricks service principal + GitHub OIDC federation policy (audience must match `DATABRICKS_TOKEN_AUDIENCE`) | Owner |
@@ -51,8 +51,11 @@ None found in the repo. Expected-but-not-blocking risks: first deploy may fail o
 | D7 | Final names and resource-monitor quota | Approve proposals |
 | D8 | Keep resources for the dbt and Databricks tests | Keep, if cost near zero |
 
+## 4.1 CP-A
+The exact CP-A plan is in [CP-A-008](CP-A-008.md). It is awaiting owner approval; blockers B-1 to B-4 are listed there (repo name/visibility/exposure/admin-bypass answers, visibility vs plan, local tools such as `sqlglot`, and plan approval).
+
 ## 5. Next steps to begin Snowflake Trial provisioning (exact)
-1. Owner creates the Snowflake Trial account (P1) with a personal/non-corporate login; shares only the non-sensitive account identifier and region/edition.
+1. ~~Owner creates the Snowflake Trial account~~ Done (see CP-A-008 §0); edition still to be recorded.
 2. Owner confirms D1, D4, D5, D7 in writing.
 3. Owner authorizes **CP-A** (generate with the skill → G1 approval → validate locally → G2 publish plan → create repo → confirm GitHub CI green → Environments with owner as reviewer, `main`-only branch policy → read back settings).
 4. Run the non-state-changing branch test (non-`main` dispatch blocked).

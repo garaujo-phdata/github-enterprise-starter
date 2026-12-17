@@ -15,6 +15,8 @@ Approved (TASK-008): (1) dedicated test repository separate from the starter; (2
 ## 1.1 Laboratory exception
 The second-independent-reviewer requirement is waived for the isolated laboratory only, by owner decision. Independent approval is **NOT validated** by this plan and the laboratory model must never be presented as production-ready or Sobi-compliant. The Snowflake SQL, dbt and Databricks laboratory checklists are in [CHECKLIST-008](CHECKLIST-008.md).
 
+Trial account facts (as reported by the owner) and the exact CP-A plan: [CP-A-008](CP-A-008.md).
+
 ## 2. Dedicated test repository
 
 Proposed (unconfirmed): `garaujo-phdata/snowflake-cd-validation`. Owner and name must be confirmed before creation. Visibility is decided by the approval-gate choice (SECURITY-008 §5).
