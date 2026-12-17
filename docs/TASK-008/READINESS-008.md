@@ -45,10 +45,10 @@ None found in the repo. Expected-but-not-blocking risks: first deploy may fail o
 | D1 | Repo owner and name(s). One repo per platform, or one repo with all three? | Three generated repos from the skill (the skill generates one platform per project); confirm |
 | D2 | ~~Gate option~~ Resolved: laboratory exception, owner-controlled | Recorded |
 | D3 | ~~Second reviewer~~ Waived for lab | Recorded |
-| D4 | Visibility (public synthetic-only vs private) and acceptance of public exposure of IDs/account identifier | Public, synthetic only, dedicated trial |
+| D4 | **Resolved: PRIVATE** (owner). Environment reviewer availability on private repos to be checked in CP-A | Recorded |
 | D5 | Confirm the trial account identity | Required before any deploy |
 | D6 | Privilege model: shared role (baseline) | Accept F1 |
-| D7 | Final names and resource-monitor quota | Approve proposals |
+| D7 | **Resolved:** `CICD_DEMO`, `SQL_DEMO`, `CICD_DEMO_WH` X-Small, quota 5 credits; role/user names as proposed | Recorded |
 | D8 | Keep resources for the dbt and Databricks tests | Keep, if cost near zero |
 
 ## 4.1 CP-A
