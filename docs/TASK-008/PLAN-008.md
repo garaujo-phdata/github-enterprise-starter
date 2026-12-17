@@ -10,7 +10,10 @@ Validate end to end, once, with synthetic data only:
 
 Approved (TASK-008): (1) dedicated test repository separate from the starter; (2) enforceable approval gate before deploy and cleanup; (3) deliverable to Ivan = validated starter kit, CoCo Skill, docs, evidence; (4) no dependency on Sobi's GitHub Enterprise; (5) no use of Sobi's or phData's Snowflake accounts.
 
-**Overall readiness: BLOCKED** until the approval-gate prerequisites are met and verified (see SECURITY-008 §5 and READINESS-008). Planning is complete; execution is not authorized.
+**Overall readiness:** *Laboratory:* READY TO BEGIN PROVISIONING once the owner confirms the account and approves the checkpoints (the independent-approval requirement is waived for the laboratory only; SECURITY-008 §5.5). *Sobi / corporate / production:* **BLOCKED** until independent approval is implemented and tested (READINESS-008 §6). Planning is complete; execution is not authorized.
+
+## 1.1 Laboratory exception
+The second-independent-reviewer requirement is waived for the isolated laboratory only, by owner decision. Independent approval is **NOT validated** by this plan and the laboratory model must never be presented as production-ready or Sobi-compliant. The Snowflake SQL, dbt and Databricks laboratory checklists are in [CHECKLIST-008](CHECKLIST-008.md).
 
 ## 2. Dedicated test repository
 

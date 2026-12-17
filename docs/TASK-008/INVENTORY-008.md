@@ -63,8 +63,8 @@ Expected `DEMO_SALES_BY_UNIT`: Retail 220 / 26400.00; Wholesale 90 / 67500.00. `
 1. `deploy.sql` ownership guard: `DECLARE ... EXCEPTION`, `SELECT COUNT(*) INTO :var FROM <db>.INFORMATION_SCHEMA.TABLES`, `RAISE`.
 2. `verify.sql` block: three exceptions, two `SELECT ... INTO`, three `IF ... RAISE`.
 3. `cleanup.sql` marker guard (same shape as 1).
-4. Whether `snow sql` template substitution (`<% db %>`) works inside a `$$ ... $$` body.
-5. Whether `snow sql -x` (flag used in all three steps) behaves as the workflow assumes. Not verified against 3.36.0 in this task. Note Snowflake DDL auto-commits, so a single-transaction flag does not make a multi-statement deploy atomic.
+4. Whether `snow sql` template substitution (`<% db %>`) works inside a `$$ ... $$` body. (`--enable-templating` defaults to `LEGACY, STANDARD` in 3.27.0, so `<% %>` is on by default; behavior inside `$$` is still unproven.)
+5. Whether `snow sql -x` behaves as the workflow needs. **Corrected in the laboratory update:** locally, `snow sql --help` (CLI 3.27.0, not the pinned 3.36.0) shows `-x` is `--temporary-connection` (connection parameters from environment variables), **not** a single-transaction flag. That is the intended use here, since the connection comes from `SNOWFLAKE_*` env vars. Separately, `--single-transaction` exists and is not used; Snowflake DDL auto-commits, so a multi-statement deploy is not atomic. Re-check against 3.36.0 in the smoke test.
 
 ## 9. Review findings (the repo is not assumed correct)
 
@@ -87,3 +87,20 @@ These are values of the *starter* repo. The validation repo does not exist; its 
 ## 11. Local tooling observed
 
 `snow` is installed locally (not run) and `actionlint` is installed. The skill's `render.py --platform snowflake --slug snowflake-cd-validation` was run into a scratch directory outside the repo to inspect the output (writes nothing in the repo).
+
+## 12. Laboratory workflow review (added in the laboratory-exception update)
+
+Reviewed `deploy-snowflake.yml`, the three SQL files and `validate.py` again. No change is *required* to start laboratory testing; items marked "propose" are separate follow-up changes, not made here.
+
+| ID | Area | Observation | Action |
+|---|---|---|---|
+| R1 | OIDC | Audience value not known; WIF subject must come from a diagnosed claim | Diagnostic first (SECURITY-008 §3); no workflow change |
+| R2 | OIDC | The workflow sets `--role` explicitly, so a wrong default role cannot apply silently | Keep |
+| R3 | OIDC | `id-token: write` workflow-wide (F8) | Propose job-level scoping; optional |
+| R4 | Scripting | Three `$$` blocks never run; one syntax/semantic slip fails the *first* deploy closed (no state change before the guard) | Expect and record; fix in a separate PR |
+| R5 | Scripting | `verify.sql` checks the view, not `DEMO_SALES` values (F6) | Optional hardening |
+| R6 | Cleanup | Guard + exact-name `DROP IF EXISTS` + typed confirmation: sound for a fresh schema. F2/F3 stay (guard sees visible objects only; marker is mutable) | Do not bypass; accept as lab limitation |
+| R7 | Cleanup | Cleanup shares one role with deploy (F1) | Accept in lab (D6 option A) |
+| R8 | Inputs | `confirm_cleanup` and `action` reach the shell through `env:`, not interpolated into the script, so no expression injection from inputs | Keep |
+| R9 | Gate | Branch restriction = job `if` + Environment branch policy (F4) | Test with a non-main dispatch |
+| R10 | Tooling | Local CLI 3.27.0 differs from the pinned 3.36.0; WIF support in the pinned version is unverified until the smoke test | Smoke test |

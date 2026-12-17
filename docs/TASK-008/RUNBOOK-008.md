@@ -1,5 +1,7 @@
 # RUNBOOK-008 — Future execution (NOT authorized by TASK-008)
 
+> **Laboratory exception applies** (SECURITY-008 §5.5): independent second-reviewer tests are replaced by the owner-controlled model. Gate tests in step 5 become: branch restriction and a recorded *non-independent* approval pause. Independent approval is **NOT validated** and must be recorded as such in the evidence.
+
 Every phase below needs its own explicit owner authorization **before** it starts ("checkpoint"). Approval of one phase never covers another. Stop at the first unexpected result and report; do not improvise fixes. Record each outcome in the evidence record ([EVIDENCE-TEMPLATE-008](EVIDENCE-TEMPLATE-008.md)).
 Phase types: **R** read-only · **C** reversible configuration · **P** resource creation · **D** deployment · **X** destructive.
 Commands are illustrative placeholders; none has been run.
@@ -41,7 +43,7 @@ Rollback: delete the empty test repository (owner only).
 (Placed before OIDC because the Environment name is part of the subject and the gate must hold first.)
 1. Create `snowflake-demo` and `snowflake-demo-cleanup`: required reviewers (second human; different for cleanup if possible), **Prevent self-review ON**, **admin bypass OFF**, deployment branch = `main`.
 2. Read back via API and record the settings in the evidence.
-3. **Gate tests with no Snowflake variables set** (the workflow fails closed on missing variables): (a) dispatch from `main` as the owner → run waits; owner cannot approve; (b) reviewer rejects → run ends, nothing executed; (c) dispatch from a non-`main` branch → blocked. Cleanup Environment likewise.
+3. **(Laboratory exception: tests (a)-(b) validate only the owner-approval pause, not independence; test (c), branch restriction, is still required.)** **Gate tests with no Snowflake variables set** (the workflow fails closed on missing variables): (a) dispatch from `main` as the owner → run waits; owner cannot approve; (b) reviewer rejects → run ends, nothing executed; (c) dispatch from a non-`main` branch → blocked. Cleanup Environment likewise.
 4. If any test shows a bypass or self-approval → status BLOCKED; stop.
 Rollback: delete Environments (reversible).
 
@@ -58,7 +60,7 @@ Rollback: teardown SQL in PLAN-008 §5 (admin, destructive → needs CP-I).
 Rollback: `DROP USER`, remove variables.
 
 ## 6. Authentication-only smoke test (CP-D)
-Use a throwaway one-step workflow or manual dispatch that only runs `snow sql -q "SELECT CURRENT_USER(), CURRENT_ROLE(), CURRENT_WAREHOUSE()"` with the same action and `--role`, behind the Environment gate. Expect the service user and role names to match; `CURRENT_ROLE` must equal `SQL_DEMO_DEPLOY`. Also confirm `snow sql --help` for CLI 3.36.0 shows the `-x` semantics assumed by the workflow, and that `<% db %>` substitution works inside `$$` blocks (a harmless read-only scripting block against `INFORMATION_SCHEMA`). Confirm in `LOGIN_HISTORY` that the login used WIF. Run the §6 identity negative tests (wrong subject, wrong role).
+Use a throwaway one-step workflow or manual dispatch that only runs `snow sql -q "SELECT CURRENT_USER(), CURRENT_ROLE(), CURRENT_WAREHOUSE()"` with the same action and `--role`, behind the Environment gate. Expect the service user and role names to match; `CURRENT_ROLE` must equal `SQL_DEMO_DEPLOY`. Also confirm with the pinned CLI 3.36.0 that `-x` is `--temporary-connection` (env-var connection) as the workflow assumes, and that `<% db %>` substitution works inside `$$` blocks (a harmless read-only scripting block against `INFORMATION_SCHEMA`). Confirm in `LOGIN_HISTORY` that the login used WIF. Run the §6 identity negative tests (wrong subject, wrong role).
 
 ## 7. First SQL deployment (D) — CP-E
 Dispatch `deploy` on `main`; reviewer approves. Expect: ownership guard passes (empty schema), table created, 4 rows merged, view created, `Verify` passes and prints Retail 220 / 26400.00, Wholesale 90 / 67500.00. Run summary shows status, commit, target. If a scripting block fails, record the exact error; this is a real finding (the blocks were never run). Do not edit the SQL in this task; open a fix PR in a new, authorized task.

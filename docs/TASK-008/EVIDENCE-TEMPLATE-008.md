@@ -53,7 +53,15 @@ Credits used, resource monitor state, warehouse suspended (Y/N), residual object
 ## G. Outstanding limitations
 For each finding F1–F8 (INVENTORY-008 §9): `open` / `mitigated` / `closed`, with evidence. Add new findings. State what was never validated (for example dbt, Databricks, production, other editions).
 
-## H. Acceptance
+## H. Approval model (mandatory statement)
+| Field | Value |
+|---|---|
+| Approval model used (`independent` / `laboratory-owner-only`) | |
+| Independent approval validated? | `NO` for the laboratory exception. Write NO; never leave blank or imply otherwise |
+| Self-approval prevention tested? | `NOT RUN / WAIVED` unless actually run |
+| Production/Sobi-ready? | `NO` unless independent approval was tested |
+
+## I. Acceptance
 - [ ] Every required field above has real evidence or an explicit `NOT RUN`.
 - [ ] Static and live validation are reported separately.
 - [ ] Deploy, redeploy, failure recovery and cleanup each have run URLs.

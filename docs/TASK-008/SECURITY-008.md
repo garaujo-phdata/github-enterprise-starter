@@ -111,3 +111,14 @@ Fail-closed principle: any unmet authorization, identity, scope or safety condit
 ## 7. Secrets and data handling
 
 No secrets are used. Never commit or log tokens, account URLs, keys or credentials (the validator blocks `*.snowflakecomputing.com`). The account identifier goes in an Environment **variable**; in a public repo it is world-readable, so use a dedicated trial account with no real data and record this exposure as accepted. Synthetic data only.
+
+## 5.5 Laboratory approval exception (owner decision; isolated laboratory only)
+
+**Decision:** for the isolated laboratory validation, the second independent human reviewer is waived and owner-controlled manual `workflow_dispatch` is allowed. This is a documented risk acceptance by the project owner, not a technical equivalence to §5.3.
+
+Preserved (still required, still tested): `main`-only branch restriction (job `if` + Environment branch policy); GitHub OIDC authentication with diagnosed subjects (no long-lived credentials, no disabling OIDC); least-privilege service identities and role; dedicated trial account and object isolation; SQL ownership/marker guards and typed cleanup confirmation; separate deploy and cleanup Environments/users; fail-closed configuration check.
+Recommended while waived: keep both Environments with the owner as the required reviewer, so every run still pauses for an explicit approval click and carries an approval record, and turn on admin-bypass OFF if the owner wants the pause to bind the owner too. Self-review can stay allowed. Whether Environments are available depends on repo visibility/plan (§5.2, unverified), so visibility is still decision D4.
+
+**What this does NOT show:** independent approval is **NOT validated**. No test will demonstrate that a second person's approval is enforced, or that self-approval is prevented. Evidence records must say so (EVIDENCE-TEMPLATE-008 §H). Scenarios 4 (missing approval) can be observed only as the owner's pause or rejection; scenario 5 (self-approval refusal) is `NOT RUN / WAIVED`.
+
+**Not production- or Sobi-ready.** The exception does not extend to Sobi production or corporate deployment. See READINESS-008 §6 for the controls that must be enabled before Sobi adoption: independent required reviewers with prevent-self-review and admin bypass off, a verified gate test, rulesets/branch protection requiring review, and the other items listed there.
